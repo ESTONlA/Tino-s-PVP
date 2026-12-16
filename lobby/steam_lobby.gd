@@ -4,9 +4,11 @@ signal changed
 
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
 const LOBBY_KEY := "tinos_pvp"
-const PROTOCOL := "1"
+const PROTOCOL := "2"
 const RULES_KEY := "tinos_pvp_rules"
 const READY_KEY := "tinos_pvp_ready"
+const MEMBER_KEY := "tinos_pvp_member"
+const MATCH_KEY := "tinos_pvp_match"
 const CAPACITY := 8
 
 var lobby_id := 0
@@ -15,6 +17,7 @@ var members: Array[Dictionary] = []
 var rules := MatchRules.DEFAULTS.duplicate()
 var status := ""
 var creating := false
+var locked := false
 var _draft := MatchRules.DEFAULTS.duplicate()
 var _waiting_for_steam := false
 var _refresh_in := 0.0
@@ -39,7 +42,7 @@ func _process(delta: float) -> void:
 		return
 	_refresh_in = 0.5
 	var connected := Net.steam_available()
-	if lobby_id != 0:
+	if lobby_id != 0 and not locked:
 		_refresh()
 	if connected != _steam_connected:
 		_steam_connected = connected
@@ -52,11 +55,29 @@ func can_create() -> bool:
 
 
 func can_edit() -> bool:
-	return not creating and (lobby_id == 0 or is_host())
+	return not locked and not creating and (lobby_id == 0 or is_host())
 
 
 func can_open_campaign() -> bool:
-	return not _waiting_for_steam
+	return not locked and not _waiting_for_steam
+
+
+func can_start_match() -> bool:
+	return not locked and Net.mode == Net.Mode.OFFLINE and is_host()
+
+
+func lock_match() -> void:
+	locked = true
+	changed.emit()
+
+
+func launch_roster() -> Array[Dictionary]:
+	if not can_start_match():
+		return []
+	_refresh()
+	if not can_start_match() or int(Steam.getLobbyOwner(lobby_id)) != int(Steam.getSteamID()):
+		return []
+	return members.duplicate(true)
 
 
 func is_host() -> bool:
@@ -84,30 +105,37 @@ func accept_join(id: int) -> bool:
 		status = "This lobby uses a different version of Tino's PVP."
 		changed.emit()
 		return true
+	if not String(Steam.getLobbyData(id, MATCH_KEY)).is_empty():
+		Steam.leaveLobby(id)
+		status = "That Arena match has already started."
+		changed.emit()
+		return true
 	leave()
 	lobby_id = id
 	status = "Joined the Steam lobby."
 	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0")
+	Steam.setLobbyMemberData(lobby_id, MEMBER_KEY, PROTOCOL)
 	_refresh()
 	changed.emit()
 	return true
 
 
-func leave() -> void:
-	if lobby_id != 0 and Net.steam_available():
+func leave(leave_steam: bool = true) -> void:
+	if leave_steam and lobby_id != 0 and Net.steam_available():
 		Steam.leaveLobby(lobby_id)
 	lobby_id = 0
 	owner_id = 0
 	_missing_from_lobby = 0
 	members.clear()
 	creating = false
+	locked = false
 	status = ""
 	rules = _draft.duplicate()
 	changed.emit()
 
 
 func invite() -> void:
-	if lobby_id == 0 or not Net.steam_available():
+	if locked or lobby_id == 0 or not Net.steam_available():
 		return
 	if Steam.has_method(&"isOverlayEnabled") and not Steam.isOverlayEnabled():
 		status = "Enable the Steam Overlay to send invitations."
@@ -117,7 +145,7 @@ func invite() -> void:
 
 
 func toggle_ready() -> void:
-	if lobby_id == 0 or not Net.steam_available():
+	if locked or lobby_id == 0 or not Net.steam_available():
 		return
 	var local_id: int = Steam.getSteamID()
 	var ready := String(Steam.getLobbyMemberData(lobby_id, local_id, READY_KEY)) == "1"
@@ -162,6 +190,7 @@ func _on_created(result: int, id: int) -> void:
 		changed.emit()
 		return
 	lobby_id = id
+	Steam.setLobbyMemberData(lobby_id, MEMBER_KEY, PROTOCOL)
 	status = "Lobby open. Invite your friends through Steam."
 	_refresh()
 	changed.emit()

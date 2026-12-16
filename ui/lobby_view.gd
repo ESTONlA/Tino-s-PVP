@@ -2,6 +2,7 @@ extends JuicyWindow
 
 signal campaign_requested
 signal arena_requested
+signal match_requested
 
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
 const SteamLobby = preload("res://mods/tinos_pvp/lobby/steam_lobby.gd")
@@ -33,6 +34,7 @@ func _on_ready_configured() -> void:
 	_bind_action(%ExploreButton, func() -> void: arena_requested.emit())
 	_bind_action(%CreateButton, lobby.create)
 	_bind_action(%InviteButton, lobby.invite)
+	_bind_action(%StartButton, func() -> void: match_requested.emit())
 	_bind_action(%ReadyButton, lobby.toggle_ready)
 	_bind_action(%LeaveButton, lobby.leave)
 	for key: String in _sliders:
@@ -85,8 +87,10 @@ func _refresh() -> void:
 	var online := lobby.lobby_id != 0
 	%CreateButton.visible = not online and not lobby.creating
 	%CreateButton.disabled = not lobby.can_create()
-	%InviteButton.visible = online
-	%LobbyActions.visible = online or lobby.creating
+	%InviteButton.visible = online and not lobby.locked
+	%StartButton.visible = online and lobby.is_host() and not lobby.locked
+	%StartButton.disabled = not lobby.can_start_match()
+	%LobbyActions.visible = (online or lobby.creating) and not lobby.locked
 	%ReadyButton.visible = online
 	%LeaveButton.text = "LEAVE LOBBY" if online else "CANCEL"
 	%CampaignButton.disabled = not lobby.can_open_campaign()

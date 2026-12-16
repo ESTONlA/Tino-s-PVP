@@ -4,12 +4,14 @@ const SteamLobby = preload("res://mods/tinos_pvp/lobby/steam_lobby.gd")
 const LobbyView = preload("res://mods/tinos_pvp/ui/lobby_view.gd")
 const LobbyScene = preload("res://mods/tinos_pvp/ui/lobby_view.tscn")
 const ArenaSession = preload("res://mods/tinos_pvp/arena/arena_session.gd")
+const ArenaMatch = preload("res://mods/tinos_pvp/arena/arena_match.gd")
 const WINDOW_ID := &"tinos_pvp_lobby"
 const MOD_ID := &"tinos_pvp"
 
 var _hood
 var _lobby: SteamLobby
 var _arena: ArenaSession
+var _match: ArenaMatch
 var _view: LobbyView
 var _open_on_title := false
 
@@ -20,6 +22,10 @@ func _mod_init(api, _manifest: Dictionary) -> void:
 	add_child(_lobby)
 	_arena = ArenaSession.new()
 	add_child(_arena)
+	_match = ArenaMatch.new()
+	_match.arena = _arena
+	_match.lobby = _lobby
+	add_child(_match)
 	Net.session_started.connect(_on_game_started)
 	Engine.set_meta(MOD_ID, self)
 	set_process(false)
@@ -57,6 +63,7 @@ func open_lobby() -> void:
 		_view.lobby = _lobby
 		_view.campaign_requested.connect(_open_campaign)
 		_view.arena_requested.connect(_explore_arena)
+		_view.match_requested.connect(_match.start)
 		title.get_parent().add_child(_view)
 	UIManager.open(WINDOW_ID)
 
@@ -85,6 +92,7 @@ func _explore_arena() -> void:
 func _on_game_started() -> void:
 	_open_on_title = false
 	set_process(false)
-	_lobby.leave()
+	if not _lobby.locked:
+		_lobby.leave()
 	if is_instance_valid(_view):
 		_view.close_immediate()

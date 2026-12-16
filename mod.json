@@ -2,7 +2,7 @@
   "id": "tinos_pvp",
   "name": "Tino's PVP",
   "author": "RealEstonia",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "game_version": "0.14.38",
   "mod_api": 1,
   "kind": "gameplay",
@@ -19,7 +19,7 @@
       "script": "res://scripts/autoload/net_manager.gd",
       "func": "_on_steam_lobby_joined",
       "desc": "Route Arena lobby invites into the PvP menu",
-      "prepend": "if mode == Mode.OFFLINE and not _steam_hosting and lobby_id != _abandoned_lobby and response == Steam.CHAT_ROOM_ENTER_RESPONSE_SUCCESS and Engine.has_meta(&\"tinos_pvp\"):\n\tif Engine.get_meta(&\"tinos_pvp\").accept_steam_lobby(lobby_id):\n\t\tif _pending_steam_join_lobby == lobby_id:\n\t\t\t_pending_steam_join_lobby = 0\n\t\t\tconnection_failed.emit(\"\")\n\t\treturn"
+      "prepend": "if not Engine.has_meta(&\"tinos_pvp_arena\") and mode == Mode.OFFLINE and not _steam_hosting and lobby_id != _abandoned_lobby and response == Steam.CHAT_ROOM_ENTER_RESPONSE_SUCCESS and Engine.has_meta(&\"tinos_pvp\"):\n\tif Engine.get_meta(&\"tinos_pvp\").accept_steam_lobby(lobby_id):\n\t\tif _pending_steam_join_lobby == lobby_id:\n\t\t\t_pending_steam_join_lobby = 0\n\t\t\tconnection_failed.emit(\"\")\n\t\treturn"
     },
     {
       "script": "res://scripts/boot.gd",
@@ -35,9 +35,9 @@
     },
     {
       "script": "res://scripts/boot.gd",
-      "desc": "Skip the campaign opening and handoff in Arena",
+      "desc": "Wait for the Arena launch and skip the Campaign opening",
       "find": "if TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)",
-      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\t_ensure_play_focus()\n\t\tawait _fade_from_black()\n\t\t_show_hud(serial)\n\t\treturn\n\tif TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)"
+      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tvar arena = Engine.get_meta(&\"tinos_pvp_arena\")\n\t\tawait arena.wait_for_launch()\n\t\tif not _session_live(serial):\n\t\t\treturn\n\t\tUIManager.set_cinematic(false)\n\t\tawait _fade_from_black()\n\t\t_show_hud(serial)\n\t\treturn\n\tif TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)"
     },
     {
       "script": "res://scripts/world/world_runtime.gd",
@@ -74,6 +74,53 @@
       "desc": "Unlock parked and player-spawned cars in Arena",
       "find": "elif start_unlocked:\n\t\tnet_unlocked = true\n\t_resolve_paint()",
       "replace": "elif start_unlocked:\n\t\tnet_unlocked = true\n\tif Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tnet_unlocked = true\n\t_resolve_paint()"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Reuse HOOD hosting with the existing Steam lobby",
+      "find": "\tsteam_lobby_id = lobby_id\n\tSteam.setLobbyJoinable(lobby_id, true)\n\tvar advert := lobby_advert()",
+      "replace": "\t_bind_steam_host_lobby(lobby_id)\n\n\nfunc _bind_steam_host_lobby(lobby_id: int) -> void:\n\tsteam_lobby_id = lobby_id\n\tSteam.setLobbyJoinable(lobby_id, not Engine.has_meta(&\"tinos_pvp_arena\"))\n\tvar advert := lobby_advert()"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Reuse HOOD Steam client handshakes for lobby members",
+      "find": "\tsteam_lobby_id = lobby_id\n\tvar owner: int = Steam.getLobbyOwner(lobby_id)",
+      "replace": "\t_connect_steam_guest(lobby_id)\n\n\nfunc _connect_steam_guest(lobby_id: int) -> void:\n\tsteam_lobby_id = lobby_id\n\tvar owner: int = Steam.getLobbyOwner(lobby_id)"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Start a Steam game for members of an existing Arena lobby",
+      "append": "func tinos_pvp_host_steam(lobby_id: int, player_name: String) -> bool:\n\tif not Engine.has_meta(&\"tinos_pvp_arena\") or mode != Mode.OFFLINE or not steam_available():\n\t\treturn false\n\tif lobby_id == 0 or Steam.getLobbyOwner(lobby_id) != Steam.getSteamID():\n\t\treturn false\n\tlocal_player_name = _resolved_player_name(player_name)\n\tlobby_public = false\n\t_ensure_relay_access()\n\t_tune_steam_networking()\n\t_bind_steam_host_lobby(lobby_id)\n\treturn mode == Mode.HOST and steam_lobby_id == lobby_id\n\n\nfunc tinos_pvp_join_steam(lobby_id: int, player_name: String) -> bool:\n\tif not Engine.has_meta(&\"tinos_pvp_arena\") or mode != Mode.OFFLINE or not steam_available() or lobby_id == 0:\n\t\treturn false\n\tlocal_player_name = _resolved_player_name(player_name)\n\t_ensure_relay_access()\n\t_tune_steam_networking()\n\tjoin_started.emit()\n\t_connect_steam_guest(lobby_id)\n\treturn mode == Mode.CLIENT and steam_lobby_id == lobby_id"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Keep a running Arena match out of normal Steam join presence",
+      "func": "_set_host_presence",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Admit only the Steam players who were in the lobby at launch",
+      "func": "_accept_client",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and not Engine.get_meta(&\"tinos_pvp_arena\").allows_peer(account):\n\tkick(id)\n\treturn"
+    },
+    {
+      "script": "res://scripts/boot.gd",
+      "desc": "Hold gameplay input while Arena players connect",
+      "func": "_ensure_play_focus",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").loading_match:\n\treturn"
+    },
+    {
+      "script": "res://scripts/autoload/save_game.gd",
+      "desc": "Block household resets while Arena is active",
+      "func": "wipe",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn false"
+    },
+    {
+      "script": "res://scripts/autoload/save_game.gd",
+      "desc": "Keep Campaign save slots intact while Arena is active",
+      "func": "delete_slot",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn false"
     }
   ]
 }
