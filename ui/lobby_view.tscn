@@ -1,0 +1,424 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Shader" path="res://mods/tinos_pvp/ui/lobby_chrome.gdshader" id="1_chrome"]
+[ext_resource type="PackedScene" path="res://mods/tinos_pvp/ui/lobby_player_row.tscn" id="2_player"]
+
+[sub_resource type="ShaderMaterial" id="BackdropMaterial"]
+shader = ExtResource("1_chrome")
+
+[sub_resource type="ShaderMaterial" id="CardMaterial"]
+shader = ExtResource("1_chrome")
+shader_parameter/card = true
+
+[sub_resource type="StyleBoxEmpty" id="EmptyPanel"]
+
+[sub_resource type="StyleBoxFlat" id="PrimaryAction"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+bg_color = Color(0.9, 0.9, 0.9, 1)
+
+[sub_resource type="StyleBoxFlat" id="PrimaryHover"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+bg_color = Color(1, 1, 1, 1)
+
+[node name="PvpLobby" type="Control"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+auto_translate_mode = 2
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+material = SubResource("BackdropMaterial")
+mouse_filter = 2
+
+[node name="Panel" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="Shell" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Panel/Shell"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BackButton" type="Button" parent="Panel/Shell/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "< BACK"
+size_flags_vertical = 4
+
+[node name="PageTitle" type="Label" parent="Panel/Shell/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "TINO'S PVP"
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+
+[node name="CampaignButton" type="Button" parent="Panel/Shell/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "CAMPAIGN"
+size_flags_vertical = 4
+
+[node name="HeaderRule" type="ColorRect" parent="Panel/Shell"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.28, 0.28, 0.28, 1)
+
+[node name="ContentScroll" type="ScrollContainer" parent="Panel/Shell"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+follow_focus = true
+
+[node name="Columns" type="BoxContainer" parent="Panel/Shell/ContentScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Rules" type="PanelContainer" parent="Panel/Shell/ContentScroll/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(292, 0)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.5
+theme_override_styles/panel = SubResource("EmptyPanel")
+
+[node name="Chrome" type="ColorRect" parent="Panel/Shell/ContentScroll/Columns/Rules"]
+layout_mode = 2
+mouse_filter = 2
+material = SubResource("CardMaterial")
+
+[node name="Inset" type="MarginContainer" parent="Panel/Shell/ContentScroll/Columns/Rules"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="Content" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RulesTitle" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "MATCH RULES"
+
+[node name="RulesAccess" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Adjust the rules for your lobby."
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+autowrap_mode = 3
+
+[node name="RulesDivider" type="ColorRect" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.28, 0.28, 0.28, 1)
+
+[node name="Timer" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Timer"]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Timer/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Round timer"
+size_flags_horizontal = 3
+
+[node name="TimerValue" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Timer/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "10 min"
+unique_name_in_owner = true
+horizontal_alignment = 2
+
+[node name="TimerSlider" type="HSlider" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Timer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 21)
+min_value = 1.0
+max_value = 60.0
+value = 10.0
+step = 1.0
+tooltip_text = "Round timer"
+
+[node name="Points" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Points"]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Points/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Points to win"
+size_flags_horizontal = 3
+
+[node name="PointsValue" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Points/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "25 pts"
+unique_name_in_owner = true
+horizontal_alignment = 2
+
+[node name="PointsSlider" type="HSlider" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Points"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 21)
+min_value = 1.0
+max_value = 100.0
+value = 25.0
+step = 1.0
+tooltip_text = "Points to win"
+
+[node name="Respawn" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Respawn"]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Respawn/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Respawn delay"
+size_flags_horizontal = 3
+
+[node name="RespawnValue" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Respawn/Heading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "5 sec"
+unique_name_in_owner = true
+horizontal_alignment = 2
+
+[node name="RespawnSlider" type="HSlider" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/Respawn"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 21)
+min_value = 1.0
+max_value = 30.0
+value = 5.0
+step = 1.0
+tooltip_text = "Respawn delay"
+
+[node name="RulesSpacer" type="Control" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="SoloDivider" type="ColorRect" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.28, 0.28, 0.28, 1)
+
+[node name="SoloSection" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="CityTitle" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/SoloSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "BROOKHATTEN"
+
+[node name="SoloSummary" type="Label" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/SoloSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Explore the city with no NPCs or traffic. Parked vehicles are unlocked."
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+autowrap_mode = 3
+
+[node name="ExploreButton" type="Button" parent="Panel/Shell/ContentScroll/Columns/Rules/Inset/Content/SoloSection"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "EXPLORE SOLO"
+size_flags_horizontal = 0
+
+[node name="Lobby" type="PanelContainer" parent="Panel/Shell/ContentScroll/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(255, 0)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1
+theme_override_styles/panel = SubResource("EmptyPanel")
+
+[node name="Chrome" type="ColorRect" parent="Panel/Shell/ContentScroll/Columns/Lobby"]
+layout_mode = 2
+mouse_filter = 2
+material = SubResource("CardMaterial")
+
+[node name="Inset" type="MarginContainer" parent="Panel/Shell/ContentScroll/Columns/Lobby"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="Content" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LobbyTitle" type="Label" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "STEAM LOBBY"
+
+[node name="RosterHeading" type="HBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+layout_mode = 2
+
+[node name="RosterLabel" type="Label" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/RosterHeading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "PLAYERS"
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+size_flags_horizontal = 3
+
+[node name="PlayerCount" type="Label" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/RosterHeading"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "0 / 8"
+unique_name_in_owner = true
+
+[node name="RosterDivider" type="ColorRect" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.28, 0.28, 0.28, 1)
+
+[node name="Roster" type="VBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="EmptyRoster" type="Label" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "No lobby open"
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+size_flags_vertical = 3
+vertical_alignment = 1
+horizontal_alignment = 1
+
+[node name="Player1" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player2" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player3" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player4" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player5" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player6" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player7" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="Player8" instance=ExtResource("2_player") parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/Roster"]
+visible = false
+layout_mode = 2
+
+[node name="StatusDivider" type="ColorRect" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.28, 0.28, 0.28, 1)
+
+[node name="LobbyStatus" type="Label" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Create a Steam lobby to invite friends."
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+autowrap_mode = 3
+
+[node name="CreateButton" type="Button" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "CREATE LOBBY"
+theme_override_colors/font_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_hover_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_focus_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_styles/normal = SubResource("PrimaryAction")
+theme_override_styles/hover = SubResource("PrimaryHover")
+
+[node name="InviteButton" type="Button" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "INVITE FRIENDS"
+visible = false
+theme_override_colors/font_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_hover_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_focus_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_styles/normal = SubResource("PrimaryAction")
+theme_override_styles/hover = SubResource("PrimaryHover")
+
+[node name="LobbyActions" type="HBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 8
+
+[node name="ReadyButton" type="Button" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/LobbyActions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "READY UP"
+size_flags_horizontal = 3
+
+[node name="LeaveButton" type="Button" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content/LobbyActions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "LEAVE LOBBY"
+size_flags_horizontal = 3

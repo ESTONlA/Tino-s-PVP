@@ -1,0 +1,79 @@
+{
+  "id": "tinos_pvp",
+  "name": "Tino's PVP",
+  "author": "RealEstonia",
+  "version": "0.1.0",
+  "game_version": "0.14.38",
+  "mod_api": 1,
+  "kind": "gameplay",
+  "description": "A private Steam lobby, custom match setup, and an NPC-free version of Brookhatten to explore.",
+  "entry": "main.gd",
+  "patches": [
+    {
+      "script": "res://scripts/ui/main_menu.gd",
+      "func": "_open_sub",
+      "desc": "Open the PvP lobby from Play",
+      "prepend": "if id == &\"menu_play\" and Engine.has_meta(&\"tinos_pvp\"):\n\t_show_caption(\"\")\n\t_close_subs()\n\tEngine.get_meta(&\"tinos_pvp\").open_lobby()\n\treturn"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "func": "_on_steam_lobby_joined",
+      "desc": "Route Arena lobby invites into the PvP menu",
+      "prepend": "if mode == Mode.OFFLINE and not _steam_hosting and lobby_id != _abandoned_lobby and response == Steam.CHAT_ROOM_ENTER_RESPONSE_SUCCESS and Engine.has_meta(&\"tinos_pvp\"):\n\tif Engine.get_meta(&\"tinos_pvp\").accept_steam_lobby(lobby_id):\n\t\tif _pending_steam_join_lobby == lobby_id:\n\t\t\t_pending_steam_join_lobby = 0\n\t\t\tconnection_failed.emit(\"\")\n\t\treturn"
+    },
+    {
+      "script": "res://scripts/boot.gd",
+      "desc": "Use a fresh world when entering Arena",
+      "find": "var rebuild := _world != null and _world_offline and not Net.is_server()",
+      "replace": "var rebuild := _world != null and (Engine.has_meta(&\"tinos_pvp_arena\") or (_world_offline and not Net.is_server()))"
+    },
+    {
+      "script": "res://scripts/boot.gd",
+      "desc": "Prepare the stock city before it enters the scene tree",
+      "find": "_world = packed.instantiate()\n\t_world.name = \"World\"",
+      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tvar arena = Engine.get_meta(&\"tinos_pvp_arena\")\n\t\tpacked = load(arena.STOCK_CITY) as PackedScene\n\t\tif packed == null:\n\t\t\treturn false\n\t_world = packed.instantiate()\n\tif Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tEngine.get_meta(&\"tinos_pvp_arena\").prepare_world(_world)\n\t_world.name = \"World\""
+    },
+    {
+      "script": "res://scripts/boot.gd",
+      "desc": "Skip the campaign opening and handoff in Arena",
+      "find": "if TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)",
+      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\t_ensure_play_focus()\n\t\tawait _fade_from_black()\n\t\t_show_hud(serial)\n\t\treturn\n\tif TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)"
+    },
+    {
+      "script": "res://scripts/world/world_runtime.gd",
+      "desc": "Leave dealership vendor markers empty in Arena",
+      "find": "CarDealerCatalog.place_vendors(self)",
+      "replace": "if not Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tCarDealerCatalog.place_vendors(self)"
+    },
+    {
+      "script": "res://scripts/world/world_runtime.gd",
+      "desc": "Suppress NPC spawns in Arena",
+      "func": "spawn_npc",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn null"
+    },
+    {
+      "script": "res://scripts/world/world_runtime.gd",
+      "desc": "Suppress traffic spawns in Arena",
+      "func": "spawn_traffic",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn null"
+    },
+    {
+      "script": "res://scripts/world/contact_post.gd",
+      "desc": "Leave contact posts vacant during the Arena world transition",
+      "func": "_sync",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn"
+    },
+    {
+      "script": "res://scripts/npc/police_chase_director.gd",
+      "desc": "Suppress police patrol and chase vehicles in Arena",
+      "func": "_spawn_unit",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn false"
+    },
+    {
+      "script": "res://scripts/vehicles/vehicle.gd",
+      "desc": "Unlock parked and player-spawned cars in Arena",
+      "find": "elif start_unlocked:\n\t\tnet_unlocked = true\n\t_resolve_paint()",
+      "replace": "elif start_unlocked:\n\t\tnet_unlocked = true\n\tif Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tnet_unlocked = true\n\t_resolve_paint()"
+    }
+  ]
+}
