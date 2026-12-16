@@ -59,7 +59,7 @@ Bug reports and pull requests are welcome. Read the [contribution guide](CONTRIB
 
 [stars-badge]: https://img.shields.io/github/stars/ESTONlA/Tino-s-PVP?style=flat-square&label=stars
 [contributors-badge]: https://img.shields.io/github/contributors/ESTONlA/Tino-s-PVP?style=flat-square&label=contributors
-[downloads-badge]: https://img.shields.io/github/downloads/ESTONlA/Tino-s-PVP/total?style=flat-square&label=release%20downloads
+[downloads-badge]: https://img.shields.io/github/downloads/ESTONlA/Tino-s-PVP/total.svg?style=flat-square&label=release%20downloads
 [lines-badge]: https://img.shields.io/badge/GDScript%20LOC-404-5865f2?style=flat-square
 [game-badge]: https://img.shields.io/badge/HOOD-0.14.38-3f6652?style=flat-square
 [license-badge]: https://img.shields.io/badge/license-custom-555?style=flat-square
