@@ -397,11 +397,6 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 text = "INVITE FRIENDS"
 visible = false
-theme_override_colors/font_color = Color(0.07, 0.07, 0.07, 1)
-theme_override_colors/font_hover_color = Color(0.07, 0.07, 0.07, 1)
-theme_override_colors/font_focus_color = Color(0.07, 0.07, 0.07, 1)
-theme_override_styles/normal = SubResource("PrimaryAction")
-theme_override_styles/hover = SubResource("PrimaryHover")
 
 [node name="LobbyActions" type="HBoxContainer" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
 unique_name_in_owner = true
@@ -422,3 +417,15 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 text = "LEAVE LOBBY"
 size_flags_horizontal = 3
+
+[node name="StartButton" type="Button" parent="Panel/Shell/ContentScroll/Columns/Lobby/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "START MATCH"
+visible = false
+theme_override_colors/font_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_hover_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_focus_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_styles/normal = SubResource("PrimaryAction")
+theme_override_styles/hover = SubResource("PrimaryHover")
