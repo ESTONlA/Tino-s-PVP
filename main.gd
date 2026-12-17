@@ -5,6 +5,7 @@ const LobbyView = preload("res://mods/tinos_pvp/ui/lobby_view.gd")
 const LobbyScene = preload("res://mods/tinos_pvp/ui/lobby_view.tscn")
 const ArenaSession = preload("res://mods/tinos_pvp/arena/arena_session.gd")
 const ArenaMatch = preload("res://mods/tinos_pvp/arena/arena_match.gd")
+const RoundController = preload("res://mods/tinos_pvp/arena/round_controller.gd")
 const WINDOW_ID := &"tinos_pvp_lobby"
 const MOD_ID := &"tinos_pvp"
 
@@ -22,12 +23,16 @@ func _mod_init(api, _manifest: Dictionary) -> void:
 	add_child(_lobby)
 	_arena = ArenaSession.new()
 	add_child(_arena)
+	var rounds := RoundController.new()
+	add_child(rounds)
 	_match = ArenaMatch.new()
 	_match.arena = _arena
 	_match.lobby = _lobby
+	_match.rounds = rounds
 	add_child(_match)
 	Net.session_started.connect(_on_game_started)
 	Engine.set_meta(MOD_ID, self)
+	Engine.set_meta(&"tinos_pvp_round", rounds)
 	set_process(false)
 
 
@@ -47,6 +52,7 @@ func _exit_tree() -> void:
 		_view.queue_free()
 	if Engine.get_meta(MOD_ID, null) == self:
 		Engine.remove_meta(MOD_ID)
+		Engine.remove_meta(&"tinos_pvp_round")
 
 
 func open_lobby() -> void:

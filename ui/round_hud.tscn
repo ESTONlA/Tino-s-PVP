@@ -1,0 +1,102 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="StyleBoxFlat" id="Plate"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 9.0
+bg_color = Color(0.048, 0.048, 0.048, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.38, 0.38, 1)
+
+[node name="RoundHud" type="CanvasLayer"]
+layer = 35
+
+[node name="Screen" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Clock" type="CenterContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 54.0
+offset_bottom = 54.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="Screen/Clock"]
+layout_mode = 2
+custom_minimum_size = Vector2(188, 0)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Plate")
+
+[node name="Content" type="VBoxContainer" parent="Screen/Clock/Plate"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="ClockLabel" type="Label" parent="Screen/Clock/Plate/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "ROUND TIME"
+horizontal_alignment = 1
+
+[node name="ClockTitle" type="Label" parent="Screen/Clock/Plate/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "08:42"
+horizontal_alignment = 1
+
+[node name="ScoreHint" type="Label" parent="Screen/Clock/Plate/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 13
+text = "0 / 25 PTS"
+horizontal_alignment = 1
+
+[node name="Countdown" type="CenterContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="Screen/Countdown"]
+custom_minimum_size = Vector2(236, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Plate")
+
+[node name="Content" type="VBoxContainer" parent="Screen/Countdown/Plate"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="CountdownLabel" type="Label" parent="Screen/Countdown/Plate/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.75, 0.75, 0.75, 1)
+text = "ROUND STARTS IN"
+horizontal_alignment = 1
+
+[node name="CountdownTitle" type="Label" parent="Screen/Countdown/Plate/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 70
+text = "3"
+horizontal_alignment = 1

@@ -1,0 +1,196 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Shader" path="lobby_chrome.gdshader" id="1_chrome"]
+[ext_resource type="PackedScene" path="round_standing.tscn" id="2_row"]
+
+[sub_resource type="ShaderMaterial" id="Backdrop"]
+shader = ExtResource("1_chrome")
+
+[sub_resource type="ShaderMaterial" id="Card"]
+shader = ExtResource("1_chrome")
+shader_parameter/card = true
+
+[sub_resource type="StyleBoxEmpty" id="EmptyPanel"]
+
+[sub_resource type="StyleBoxFlat" id="Primary"]
+content_margin_left = 18.0
+content_margin_right = 18.0
+bg_color = Color(0.9, 0.9, 0.9, 1)
+
+[node name="RoundResults" type="CanvasLayer"]
+layer = 48
+
+[node name="Screen" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Screen"]
+material = SubResource("Backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Center" type="CenterContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Screen/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(560, 0)
+theme_override_styles/panel = SubResource("EmptyPanel")
+
+[node name="Chrome" type="ColorRect" parent="Screen/Center/Card"]
+material = SubResource("Card")
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Inset" type="MarginContainer" parent="Screen/Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="Content" type="VBoxContainer" parent="Screen/Center/Card/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" type="Label" parent="Screen/Center/Card/Inset/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.67, 0.67, 1)
+theme_override_font_sizes/font_size = 15
+text = "ARENA RESULTS"
+
+[node name="OutcomeTitle" type="Label" parent="Screen/Center/Card/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "DRAW"
+text_overrun_behavior = 3
+
+[node name="OutcomeDetail" type="Label" parent="Screen/Center/Card/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.70, 0.70, 0.70, 1)
+theme_override_font_sizes/font_size = 16
+text = "Time expired with a tie for first."
+text_overrun_behavior = 3
+
+[node name="Rule" type="ColorRect" parent="Screen/Center/Card/Inset/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.34, 0.34, 0.34, 1)
+
+[node name="TableTitle" type="Label" parent="Screen/Center/Card/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "FINAL STANDINGS"
+
+[node name="TableLabels" type="MarginContainer" parent="Screen/Center/Card/Inset/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+
+[node name="Columns" type="HBoxContainer" parent="Screen/Center/Card/Inset/Content/TableLabels"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Place" type="Label" parent="Screen/Center/Card/Inset/Content/TableLabels/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 0)
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "PLACE"
+
+[node name="Player" type="Label" parent="Screen/Center/Card/Inset/Content/TableLabels/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "PLAYER"
+
+[node name="Points" type="Label" parent="Screen/Center/Card/Inset/Content/TableLabels/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "POINTS"
+horizontal_alignment = 2
+
+[node name="StandingScroll" type="ScrollContainer" parent="Screen/Center/Card/Inset/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 190)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Standings" type="VBoxContainer" parent="Screen/Center/Card/Inset/Content/StandingScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Screen/Center/Card/Inset/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ActionSpacer" type="Control" parent="Screen/Center/Card/Inset/Content/Heading"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="LeaveButton" type="Button" parent="Screen/Center/Card/Inset/Content/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 38)
+text = "LEAVE ARENA"
+theme_override_colors/font_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_hover_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_colors/font_focus_color = Color(0.07, 0.07, 0.07, 1)
+theme_override_styles/normal = SubResource("Primary")
+theme_override_styles/hover = SubResource("Primary")
+
+[node name="Player1" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player2" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player3" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player4" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player5" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player6" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player7" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+
+[node name="Player8" parent="Screen/Center/Card/Inset/Content/StandingScroll/Standings" instance=ExtResource("2_row")]
+visible = false
+layout_mode = 2
+

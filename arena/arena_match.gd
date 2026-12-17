@@ -3,6 +3,7 @@ extends Node
 const SteamLobby = preload("res://mods/tinos_pvp/lobby/steam_lobby.gd")
 const ArenaSession = preload("res://mods/tinos_pvp/arena/arena_session.gd")
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
+const RoundController = preload("res://mods/tinos_pvp/arena/round_controller.gd")
 const LoadingScene = preload("res://mods/tinos_pvp/ui/arena_loading.tscn")
 
 const STATE_KEY := "tinos_pvp_load_state"
@@ -12,6 +13,7 @@ const STATES := {"joining": "Connecting", "loading": "Loading", "ready": "Loaded
 
 var lobby: SteamLobby
 var arena: ArenaSession
+var rounds: RoundController
 var _id := 0
 var _token := ""
 var _host := false
@@ -118,6 +120,7 @@ func _begin(id: int, payload: Dictionary, host: bool) -> bool:
 	_roster.assign(payload.players)
 	_deadline = Time.get_ticks_msec() + TIMEOUT_MSEC
 	_complete = false
+	rounds.arm(_token, str(Steam.getSteamID()))
 	lobby.lock_match()
 	_set_state("joining")
 	_open_overlay()
@@ -159,7 +162,7 @@ func _poll_launch() -> void:
 			if not Steam.setLobbyData(_id, GO_KEY, _token + ":" + ",".join(loaded)):
 				_abort("Steam could not finish the Arena launch.")
 				return
-			_finish(loaded.size())
+			_finish(PackedStringArray(loaded))
 		return
 	var release := String(Steam.getLobbyData(_id, GO_KEY))
 	if release.begins_with(_token + ":"):
@@ -167,7 +170,7 @@ func _poll_launch() -> void:
 		if not allowed.has(me) or _local_state != "ready":
 			_abort("You did not finish loading before the host started Arena.")
 			return
-		_finish(allowed.size())
+		_finish(allowed)
 	elif Time.get_ticks_msec() >= _deadline + 10000:
 		_abort("The host did not finish starting Arena in time.")
 
@@ -212,12 +215,15 @@ func _on_session_ended(reason: String) -> void:
 			_report(reason)
 
 
-func _finish(loaded: int) -> void:
+func _finish(loaded: PackedStringArray) -> void:
 	_complete = true
+	if _host:
+		var participants: Array[Dictionary] = _roster.filter(func(player: Dictionary) -> bool: return player.id in loaded)
+		rounds.start(arena.rules, participants)
 	arena.loading_match = false
 	_close_overlay()
-	if loaded < _roster.size():
-		UIManager.toast("Arena started with %d of %d players. Some players could not connect or load in time." % [loaded, _roster.size()], 2, 8.0)
+	if loaded.size() < _roster.size():
+		UIManager.toast("Arena started with %d of %d players. Some players could not connect or load in time." % [loaded.size(), _roster.size()], 2, 8.0)
 
 
 func _abort(reason: String) -> void:
@@ -240,6 +246,7 @@ func _reset() -> void:
 	_complete = false
 	_roster.clear()
 	_shown_rows.clear()
+	rounds.reset()
 	lobby.leave(false)
 	_close_overlay()
 
