@@ -2,11 +2,11 @@
   "id": "tinos_pvp",
   "name": "Tino's PVP",
   "author": "RealEstonia",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "game_version": "0.14.38",
   "mod_api": 1,
   "kind": "gameplay",
-  "description": "A private Steam lobby, custom match setup, and an NPC-free version of Brookhatten to explore.",
+  "description": "Private Steam Arena matches and custom loadouts in an NPC-free Brookhatten.",
   "entry": "main.gd",
   "patches": [
     {
@@ -181,6 +181,72 @@
       "desc": "Keep Campaign story calls from interrupting Arena sessions",
       "func": "ringing_call",
       "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn &\"\""
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Replace the Campaign starter kit with the player's locked Arena loadout",
+      "find": "if not SaveGame.apply_to_player(self):\n\t\t_grant_starter_kit()",
+      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").has_match_kits():\n\t\tEngine.get_meta(&\"tinos_pvp_arena\").equip_player(self)\n\telif not SaveGame.apply_to_player(self):\n\t\t_grant_starter_kit()"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "func": "_respawn_at_apartment",
+      "desc": "Replenish the selected loadout on normal Arena respawns",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\tEngine.get_meta(&\"tinos_pvp_arena\").equip_player(self)"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "func": "respawn_at",
+      "desc": "Replenish the selected loadout on explicit Arena respawns",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\tEngine.get_meta(&\"tinos_pvp_arena\").equip_player(self)"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "func": "_server_throw",
+      "desc": "Block throwable use while the Arena round is paused",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").blocks_play():\n\treturn"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "func": "ammo_hud_text",
+      "desc": "Show unlimited firearm reserves in the Arena HUD",
+      "prepend": "if item != null and item.is_gun() and not item.is_throwable() and Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").has_match_kits():\n\treturn \"%d/∞\" % magazine_rounds(item.id) if item.uses_magazine() else \"∞\""
+    },
+    {
+      "script": "res://scripts/gameplay/combat_controller.gd",
+      "desc": "Use Arena reserve ammo for the native reload and ammo checks",
+      "find": "_player.inventory.count_of(item.ammo_item_id)",
+      "replace": "_tinos_pvp_reserve(item)",
+      "all": true
+    },
+    {
+      "script": "res://scripts/gameplay/combat_controller.gd",
+      "desc": "Allow loaded Arena weapons to reload without spending bag items",
+      "find": "if not _player.inventory.remove(item.ammo_item_id, take):",
+      "replace": "if not _tinos_pvp_infinite_reserve(item) and not _player.inventory.remove(item.ammo_item_id, take):"
+    },
+    {
+      "script": "res://scripts/gameplay/combat_controller.gd",
+      "desc": "Allow magazine-less Arena firearms to fire without spending bag items",
+      "find": "if not _player.inventory.remove(item.ammo_item_id, need):",
+      "replace": "if not _tinos_pvp_infinite_reserve(item) and not _player.inventory.remove(item.ammo_item_id, need):"
+    },
+    {
+      "script": "res://scripts/gameplay/combat_controller.gd",
+      "desc": "Give firearms unlimited reserve while keeping their normal magazine size",
+      "append": "func _tinos_pvp_infinite_reserve(item: ItemData) -> bool:\n\treturn item.is_gun() and not item.is_throwable() and Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").has_match_kits()\n\n\nfunc _tinos_pvp_reserve(item: ItemData) -> int:\n\tif _tinos_pvp_infinite_reserve(item):\n\t\treturn maxi(item.magazine_size, item.ammo_per_shot)\n\treturn _player.inventory.count_of(item.ammo_item_id)"
+    },
+    {
+      "script": "res://scripts/fx/explosion.gd",
+      "desc": "Allow grenade blasts to damage Arena opponents",
+      "find": "if peer > 0 and player.peer_id != peer and not Net.friendly_fire:",
+      "replace": "if peer > 0 and player.peer_id != peer and not Net.friendly_fire and not (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").is_armed()):"
+    },
+    {
+      "script": "res://scripts/fx/explosion.gd",
+      "desc": "Award Arena grenade eliminations to the thrower",
+      "find": "player.apply_hit(dealt, at, knockback * maxf(fall, 0.45), away, &\"player\")",
+      "replace": "player.apply_hit(dealt, at, knockback * maxf(fall, 0.45), away, &\"player\", peer)"
     }
   ]
 }
