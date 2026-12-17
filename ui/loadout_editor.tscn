@@ -1,0 +1,239 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Shader" path="lobby_chrome.gdshader" id="1_chrome"]
+
+[ext_resource type="PackedScene" path="loadout_slot.tscn" id="2_slot"]
+
+[sub_resource type="ShaderMaterial" id="Card"]
+shader = ExtResource("1_chrome")
+shader_parameter/card = true
+
+[sub_resource type="StyleBoxEmpty" id="EmptyPanel"]
+
+[node name="LoadoutEditor" type="Control"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+auto_translate_mode = 2
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.038, 0.038, 0.038, 1)
+
+[node name="Panel" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="Shell" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Panel/Shell"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BackButton" type="Button" parent="Panel/Shell/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+size_flags_vertical = 4
+text = "< BACK"
+
+[node name="PageTitle" type="Label" parent="Panel/Shell/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "LOADOUTS"
+
+[node name="HeaderRule" type="ColorRect" parent="Panel/Shell"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.28, 0.28, 0.28, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Shell"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Columns" type="BoxContainer" parent="Panel/Shell/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Saved" type="PanelContainer" parent="Panel/Shell/Scroll/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+theme_override_styles/panel = SubResource("EmptyPanel")
+
+[node name="Chrome" type="ColorRect" parent="Panel/Shell/Scroll/Columns/Saved"]
+layout_mode = 2
+mouse_filter = 2
+material = SubResource("Card")
+
+[node name="Inset" type="MarginContainer" parent="Panel/Shell/Scroll/Columns/Saved"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Content" type="VBoxContainer" parent="Panel/Shell/Scroll/Columns/Saved/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ListTitle" type="Label" parent="Panel/Shell/Scroll/Columns/Saved/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "SAVED LOADOUTS"
+
+[node name="ActiveLoadout" type="Label" parent="Panel/Shell/Scroll/Columns/Saved/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Equipped: Standard"
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.68, 0.68, 0.68, 1)
+
+[node name="SavedLoadouts" type="ItemList" parent="Panel/Shell/Scroll/Columns/Saved/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 156)
+size_flags_vertical = 3
+theme_override_constants/v_separation = 8
+item_count = 1
+item_0/text = "Standard"
+
+[node name="NewButton" type="Button" parent="Panel/Shell/Scroll/Columns/Saved/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+text = "CREATE NEW LOADOUT"
+
+[node name="Equipment" type="PanelContainer" parent="Panel/Shell/Scroll/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+theme_override_styles/panel = SubResource("EmptyPanel")
+
+[node name="Chrome" type="ColorRect" parent="Panel/Shell/Scroll/Columns/Equipment"]
+layout_mode = 2
+mouse_filter = 2
+material = SubResource("Card")
+
+[node name="Inset" type="MarginContainer" parent="Panel/Shell/Scroll/Columns/Equipment"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Content" type="VBoxContainer" parent="Panel/Shell/Scroll/Columns/Equipment/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="NameLabel" type="Label" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Loadout name"
+
+[node name="LoadoutName" type="LineEdit" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 37)
+text = "Standard"
+placeholder_text = "Loadout name"
+max_length = 24
+
+[node name="Primary" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content" instance=ExtResource("2_slot")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Title" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/Primary/Inset/Content" index="0"]
+text = "1   PRIMARY"
+
+[node name="Preview" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/Primary/Inset/Content" index="1"]
+custom_minimum_size = Vector2(0, 112)
+
+[node name="SideSlots" type="HBoxContainer" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Secondary" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/SideSlots" instance=ExtResource("2_slot")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Title" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/SideSlots/Secondary/Inset/Content" index="0"]
+text = "2   SECONDARY"
+
+[node name="Throwable" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/SideSlots" instance=ExtResource("2_slot")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Title" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/SideSlots/Throwable/Inset/Content" index="0"]
+text = "3   THROWABLE"
+
+[node name="EquipmentNote" type="Label" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.68, 0.68, 1)
+text = "Firearms have unlimited reserve ammo and reload as usual. Throwables replenish on respawn."
+autowrap_mode = 2
+
+[node name="Actions" type="HFlowContainer" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="EquipButton" type="Button" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+text = "EQUIP"
+
+[node name="SaveButton" type="Button" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+text = "SAVE & EQUIP"
+
+[node name="DeleteButton" type="Button" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+text = "DELETE"
+
+[node name="Message" type="Label" parent="Panel/Shell/Scroll/Columns/Equipment/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="DeleteConfirm" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Delete loadout"
+initial_position = 2
+ok_button_text = "Delete"
+dialog_text = "Delete this saved loadout?"
+
+[editable path="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/Primary"]
+[editable path="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/SideSlots/Secondary"]
+[editable path="Panel/Shell/Scroll/Columns/Equipment/Inset/Content/SideSlots/Throwable"]

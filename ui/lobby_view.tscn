@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Shader" path="lobby_chrome.gdshader" id="1_chrome"]
 [ext_resource type="PackedScene" path="lobby_player_row.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="loadout_editor.tscn" id="3_loadouts"]
 
 [sub_resource type="ShaderMaterial" id="BackdropMaterial"]
 shader = ExtResource("1_chrome")
@@ -80,6 +81,13 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 text = "CAMPAIGN"
+size_flags_vertical = 4
+
+[node name="LoadoutsButton" type="Button" parent="Panel/Shell/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "LOADOUTS"
 size_flags_vertical = 4
 
 [node name="HeaderRule" type="ColorRect" parent="Panel/Shell"]
@@ -429,3 +437,7 @@ theme_override_colors/font_hover_color = Color(0.07, 0.07, 0.07, 1)
 theme_override_colors/font_focus_color = Color(0.07, 0.07, 0.07, 1)
 theme_override_styles/normal = SubResource("PrimaryAction")
 theme_override_styles/hover = SubResource("PrimaryHover")
+
+[node name="LoadoutEditor" parent="." instance=ExtResource("3_loadouts")]
+unique_name_in_owner = true
+visible = false

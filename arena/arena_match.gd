@@ -4,6 +4,7 @@ const SteamLobby = preload("res://mods/tinos_pvp/lobby/steam_lobby.gd")
 const ArenaSession = preload("res://mods/tinos_pvp/arena/arena_session.gd")
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
 const RoundController = preload("res://mods/tinos_pvp/arena/round_controller.gd")
+const Catalog = preload("res://mods/tinos_pvp/loadouts/catalog.gd")
 const LoadingScene = preload("res://mods/tinos_pvp/ui/arena_loading.tscn")
 
 const STATE_KEY := "tinos_pvp_load_state"
@@ -46,7 +47,10 @@ func start() -> void:
 		if Steam.getLobbyMemberData(id, player.id, SteamLobby.MEMBER_KEY) != SteamLobby.PROTOCOL:
 			_report("%s needs the same Tino's PVP build before the match can start." % player.name)
 			return
-		players.append({"id": str(player.id), "name": player.name})
+		if player.kit.is_empty():
+			_report("Waiting for %s's loadout. If it does not appear, ask them to rejoin." % player.name)
+			return
+		players.append({"id": str(player.id), "name": player.name, "kit": player.kit})
 	var owner := str(Steam.getSteamID())
 	for index in players.size():
 		if players[index].id == owner:
@@ -109,10 +113,10 @@ func _join(id: int) -> void:
 
 
 func _begin(id: int, payload: Dictionary, host: bool) -> bool:
-	var players: Array[String] = []
+	var kits: Dictionary = {}
 	for player: Dictionary in payload.players:
-		players.append(player.id)
-	if not arena.begin_match(payload.rules, players):
+		kits[player.id] = player.kit
+	if not arena.begin_match(payload.rules, kits, payload.owner):
 		return false
 	_id = id
 	_token = payload.token
@@ -302,14 +306,19 @@ static func decode_launch(raw: String, owner: String, local_id: String) -> Dicti
 			or players.is_empty() or players.size() > SteamLobby.CAPACITY:
 		return {}
 	var ids: Array[String] = []
+	var roster: Array[Dictionary] = []
 	for player: Variant in players:
 		if not player is Dictionary or not player.get("id") is String or not player.get("name") is String:
 			return {}
 		var id: String = player.id
 		if not id.is_valid_int() or int(id) <= 0 or id in ids or player.name.length() > 40:
 			return {}
+		var kit := Catalog.validate(player.get("kit"))
+		if kit.is_empty():
+			return {}
 		ids.append(id)
+		roster.append({"id": id, "name": player.name, "kit": kit})
 	var rules := MatchRules.decode(JSON.stringify(data.get("rules")))
 	if ids[0] != owner or not ids.has(local_id) or rules.is_empty():
 		return {}
-	return {"token": token, "owner": owner, "players": players, "rules": rules}
+	return {"token": token, "owner": owner, "players": roster, "rules": rules}

@@ -13,26 +13,38 @@ border_color = Color(0.22, 0.22, 0.22, 1)
 custom_minimum_size = Vector2(0, 29)
 theme_override_styles/panel = SubResource("RowSurface")
 
-[node name="Fields" type="HBoxContainer" parent="."]
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Fields" type="HBoxContainer" parent="Content"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="PlayerName" type="Label" parent="Fields"]
+[node name="PlayerName" type="Label" parent="Content/Fields"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Player"
 text_overrun_behavior = 3
 
-[node name="Role" type="Label" parent="Fields"]
+[node name="Role" type="Label" parent="Content/Fields"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.77, 0.77, 0.77, 1)
 theme_override_font_sizes/font_size = 12
 text = "HOST"
 
-[node name="ReadyState" type="Label" parent="Fields"]
+[node name="ReadyState" type="Label" parent="Content/Fields"]
 custom_minimum_size = Vector2(53, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.63, 0.63, 0.63, 1)
 theme_override_font_sizes/font_size = 12
 text = "WAITING"
 horizontal_alignment = 2
+
+[node name="Loadout" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+mouse_filter = 1
+text = "Standard  |  Rifle / Pistol / Grenade"
+text_overrun_behavior = 3

@@ -3,12 +3,15 @@ extends Node
 signal changed
 
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
+const Catalog = preload("res://mods/tinos_pvp/loadouts/catalog.gd")
+const LoadoutLibrary = preload("res://mods/tinos_pvp/loadouts/library.gd")
 const LOBBY_KEY := "tinos_pvp"
-const PROTOCOL := "3"
+const PROTOCOL := "4"
 const RULES_KEY := "tinos_pvp_rules"
 const READY_KEY := "tinos_pvp_ready"
 const MEMBER_KEY := "tinos_pvp_member"
 const MATCH_KEY := "tinos_pvp_match"
+const LOADOUT_KEY := "tinos_pvp_kit"
 const CAPACITY := 8
 
 var lobby_id := 0
@@ -18,6 +21,7 @@ var rules := MatchRules.DEFAULTS.duplicate()
 var status := ""
 var creating := false
 var locked := false
+var loadouts := LoadoutLibrary.new()
 var _draft := MatchRules.DEFAULTS.duplicate()
 var _waiting_for_steam := false
 var _refresh_in := 0.0
@@ -27,6 +31,7 @@ var _missing_from_lobby := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	loadouts.load_saved()
 	if ClassDB.class_exists(&"Steam"):
 		Steam.lobby_created.connect(_on_created)
 
@@ -115,6 +120,7 @@ func accept_join(id: int) -> bool:
 	status = "Joined the Steam lobby."
 	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0")
 	Steam.setLobbyMemberData(lobby_id, MEMBER_KEY, PROTOCOL)
+	_publish_loadout()
 	_refresh()
 	changed.emit()
 	return true
@@ -148,9 +154,26 @@ func toggle_ready() -> void:
 	if locked or lobby_id == 0 or not Net.steam_available():
 		return
 	var local_id: int = Steam.getSteamID()
+	if Catalog.decode(Steam.getLobbyMemberData(lobby_id, local_id, LOADOUT_KEY)).is_empty():
+		return
 	var ready := String(Steam.getLobbyMemberData(lobby_id, local_id, READY_KEY)) == "1"
 	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0" if ready else "1")
 	_refresh()
+
+
+func loadout_changed(previous: Dictionary) -> void:
+	if previous != loadouts.kit_at(loadouts.selected):
+		_publish_loadout()
+		if lobby_id != 0:
+			_refresh()
+	changed.emit()
+
+
+func _publish_loadout() -> void:
+	if lobby_id == 0 or locked or not Net.steam_available():
+		return
+	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0")
+	Steam.setLobbyMemberData(lobby_id, LOADOUT_KEY, JSON.stringify(loadouts.kit_at(loadouts.selected)))
 
 
 func set_rule(key: String, value: int) -> void:
@@ -191,6 +214,7 @@ func _on_created(result: int, id: int) -> void:
 		return
 	lobby_id = id
 	Steam.setLobbyMemberData(lobby_id, MEMBER_KEY, PROTOCOL)
+	_publish_loadout()
 	status = "Lobby open. Invite your friends through Steam."
 	_refresh()
 	changed.emit()
@@ -212,11 +236,13 @@ func _refresh() -> void:
 			continue
 		still_inside = still_inside or id == local_id
 		var display := String(Steam.getFriendPersonaName(id)).strip_edges().left(40)
+		var kit := Catalog.decode(Steam.getLobbyMemberData(lobby_id, id, LOADOUT_KEY))
 		players.append({
 			"id": id,
 			"name": display if not display.is_empty() else "Steam player",
 			"local": id == local_id,
-			"ready": String(Steam.getLobbyMemberData(lobby_id, id, READY_KEY)) == "1",
+			"ready": not kit.is_empty() and String(Steam.getLobbyMemberData(lobby_id, id, READY_KEY)) == "1",
+			"kit": kit,
 		})
 	_missing_from_lobby = 0 if still_inside else _missing_from_lobby + 1
 	if _missing_from_lobby >= 4:
