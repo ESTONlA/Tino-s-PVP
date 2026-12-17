@@ -1,7 +1,7 @@
 [gd_scene load_steps=8 format=3]
 
-[ext_resource type="Shader" path="res://mods/tinos_pvp/ui/lobby_chrome.gdshader" id="1_chrome"]
-[ext_resource type="PackedScene" path="res://mods/tinos_pvp/ui/lobby_player_row.tscn" id="2_player"]
+[ext_resource type="Shader" path="lobby_chrome.gdshader" id="1_chrome"]
+[ext_resource type="PackedScene" path="lobby_player_row.tscn" id="2_player"]
 
 [sub_resource type="ShaderMaterial" id="BackdropMaterial"]
 shader = ExtResource("1_chrome")

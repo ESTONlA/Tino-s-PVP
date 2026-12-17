@@ -4,7 +4,7 @@ signal changed
 
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
 const LOBBY_KEY := "tinos_pvp"
-const PROTOCOL := "2"
+const PROTOCOL := "3"
 const RULES_KEY := "tinos_pvp_rules"
 const READY_KEY := "tinos_pvp_ready"
 const MEMBER_KEY := "tinos_pvp_member"

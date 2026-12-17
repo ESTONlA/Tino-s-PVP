@@ -2,7 +2,7 @@
   "id": "tinos_pvp",
   "name": "Tino's PVP",
   "author": "RealEstonia",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "game_version": "0.14.38",
   "mod_api": 1,
   "kind": "gameplay",
@@ -37,7 +37,7 @@
       "script": "res://scripts/boot.gd",
       "desc": "Wait for the Arena launch and skip the Campaign opening",
       "find": "if TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)",
-      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tvar arena = Engine.get_meta(&\"tinos_pvp_arena\")\n\t\tawait arena.wait_for_launch()\n\t\tif not _session_live(serial):\n\t\t\treturn\n\t\tUIManager.set_cinematic(false)\n\t\tawait _fade_from_black()\n\t\t_show_hud(serial)\n\t\treturn\n\tif TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)"
+      "replace": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\t\tvar arena = Engine.get_meta(&\"tinos_pvp_arena\")\n\t\tawait arena.wait_for_launch()\n\t\tif not _session_live(serial):\n\t\t\treturn\n\t\tUIManager.set_cinematic((Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).blocks_play()))\n\t\tawait _fade_from_black()\n\t\t_show_hud(serial)\n\t\treturn\n\tif TutorialScript.should_play_intro():\n\t\tawait play_opening(serial)"
     },
     {
       "script": "res://scripts/world/world_runtime.gd",
@@ -108,7 +108,7 @@
       "script": "res://scripts/boot.gd",
       "desc": "Hold gameplay input while Arena players connect",
       "func": "_ensure_play_focus",
-      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").loading_match:\n\treturn"
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").loading_match:\n\treturn\nif (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).blocks_play()):\n\treturn"
     },
     {
       "script": "res://scripts/autoload/save_game.gd",
@@ -121,6 +121,66 @@
       "desc": "Keep Campaign save slots intact while Arena is active",
       "func": "delete_slot",
       "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn false"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Carry server-verified attacker identity into player hits",
+      "find": "\t\tshot_dir: Vector3 = Vector3.ZERO, source: StringName = &\"\") -> void:\n\tif not NetUtil.is_server(self) or _dead or noclip or dev_immortal:",
+      "replace": "\t\tshot_dir: Vector3 = Vector3.ZERO, source: StringName = &\"\", arena_attacker: int = 0) -> void:\n\tif not NetUtil.is_server(self) or _dead or noclip or dev_immortal:"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Block damage during the Arena countdown and results",
+      "func": "apply_hit",
+      "prepend": "if (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).blocks_play()):\n\treturn"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Resolve PvP eliminations without Campaign co-op revives",
+      "func": "_can_go_down",
+      "prepend": "if (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).is_armed()):\n\treturn false"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Award a point only after an authoritative elimination",
+      "find": "\t\t\t_begin_death(hit_from, knockback, shot_dir, source)\n\telse:",
+      "replace": "\t\t\t_begin_death(hit_from, knockback, shot_dir, source)\n\t\t\tif _dead and arena_attacker > 0 and (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).is_armed()):\n\t\t\t\tEngine.get_meta(&\"tinos_pvp_round\", null).award_elimination(arena_attacker, peer_id)\n\telse:"
+    },
+    {
+      "script": "res://scripts/gameplay/projectile.gd",
+      "desc": "Allow Arena opponents to damage each other with projectiles",
+      "find": "var crew_shot := source == &\"player\" and not Net.friendly_fire",
+      "replace": "var crew_shot: bool = source == &\"player\" and not Net.friendly_fire and not (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).is_armed())"
+    },
+    {
+      "script": "res://scripts/gameplay/projectile.gd",
+      "desc": "Credit Arena projectile eliminations to their shooter",
+      "find": "player.apply_hit(dealt, at, knockback, shot_dir, source)",
+      "replace": "player.apply_hit(dealt, at, knockback, shot_dir, source, shooter_peer if source == &\"player\" else 0)"
+    },
+    {
+      "script": "res://scripts/gameplay/combat_controller.gd",
+      "desc": "Allow Arena opponents to damage each other with direct strikes",
+      "find": "elif Net.friendly_fire:",
+      "replace": "elif Net.friendly_fire or (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).is_armed()):"
+    },
+    {
+      "script": "res://scripts/gameplay/combat_controller.gd",
+      "desc": "Credit Arena direct-strike eliminations to the attacker",
+      "find": "player.apply_hit(item.damage * scale, origin, item.knockback, shot_dir, &\"player\")",
+      "replace": "player.apply_hit(item.damage * scale, origin, item.knockback, shot_dir, &\"player\", _player.peer_id)"
+    },
+    {
+      "script": "res://scripts/ui/quest_tracker.gd",
+      "desc": "Hide the Campaign objective tracker during online Arena rounds",
+      "func": "refresh",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).is_armed():\n\thide()\n\treturn"
+    },
+    {
+      "script": "res://scripts/autoload/quest_log.gd",
+      "desc": "Keep Campaign story calls from interrupting Arena sessions",
+      "func": "ringing_call",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\treturn &\"\""
     }
   ]
 }
