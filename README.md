@@ -30,13 +30,21 @@
 
 ![Round timer and points below the HOOD compass](Readme%20images/arena-round-hud.png)
 
+### Free-for-all scoreboard
+
+![Live scoreboard showing points, eliminations, and deaths for four example players](Readme%20images/arena-round-scoreboard.png)
+
+### Respawn countdown
+
+![Arena respawn countdown during HOOD's death screen](Readme%20images/arena-round-respawn.png)
+
 ### Draw
 
 ![Arena results with a draw and shared first place](Readme%20images/arena-round-draw.png)
 
 ### Score-limit win
 
-![Arena results when a player reaches the score limit](Readme%20images/arena-round-winner.png)
+![Arena results after a score-limit win, with actions to return to the lobby or leave](Readme%20images/arena-round-winner.png)
 
 ## Features
 
