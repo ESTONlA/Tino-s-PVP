@@ -1,6 +1,7 @@
 extends Node
 
 const Catalog = preload("res://mods/tinos_pvp/loadouts/catalog.gd")
+const SpawnPoints = preload("res://mods/tinos_pvp/arena/spawn_points.gd")
 const ACTIVE_KEY := &"tinos_pvp_arena"
 const STOCK_CITY := "res://scenes/world/brookhatten_world.tscn"
 const TRAFFIC_DIRECTOR := "res://scripts/vehicles/mavs_traffic_director.gd"
@@ -11,6 +12,8 @@ var rules: Dictionary = {}
 var loading_match := false
 var _match_kits: Dictionary = {}
 var _host_id := ""
+var _admitting := true
+var _spawns := SpawnPoints.new()
 
 
 func _ready() -> void:
@@ -41,7 +44,17 @@ func begin_match(match_rules: Dictionary, kits: Dictionary, host_id: String) -> 
 
 
 func allows_peer(account: String) -> bool:
-	return _match_kits.is_empty() or (account.begins_with("steam:") and _match_kits.has(account.trim_prefix("steam:")))
+	return _match_kits.is_empty() or (_admitting and account.begins_with("steam:") and _match_kits.has(account.trim_prefix("steam:")))
+
+
+func close_admission() -> void:
+	_admitting = false
+
+
+func spawn_pose(world: WorldRuntime, peer: int) -> Dictionary:
+	if not has_match_kits():
+		return {}
+	return _spawns.choose(world, peer)
 
 
 func has_match_kits() -> bool:
@@ -72,6 +85,10 @@ func equip_player(player: Player) -> bool:
 		for offset in range(0, Catalog.GRENADE_COUNT, stack_limit):
 			slots.append({"id": throwable, "count": mini(stack_limit, Catalog.GRENADE_COUNT - offset)})
 	player.inventory.from_save_array(slots)
+	for slot: int in ItemData.WORN_SLOTS:
+		var worn := ItemDB.get_item(StringName(player.worn_id(slot)))
+		if worn != null and worn.damage_reduction > 0.0:
+			player._set_worn_slot(slot, "")
 	player.inventory.set_selected(0)
 	return true
 
@@ -123,6 +140,8 @@ func finish() -> void:
 	rules.clear()
 	_match_kits.clear()
 	_host_id = ""
+	_admitting = true
+	_spawns.last_spawn.clear()
 	if SaveGame != null:
 		SaveGame.enabled = _campaign_saving
 		SaveGame.autosave_target = _campaign_autosave_target

@@ -1,5 +1,7 @@
 extends Node
 
+signal lobby_requested
+
 const SteamLobby = preload("res://mods/tinos_pvp/lobby/steam_lobby.gd")
 const ArenaSession = preload("res://mods/tinos_pvp/arena/arena_session.gd")
 const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
@@ -10,7 +12,8 @@ const LoadingScene = preload("res://mods/tinos_pvp/ui/arena_loading.tscn")
 const STATE_KEY := "tinos_pvp_load_state"
 const GO_KEY := "tinos_pvp_go"
 const TIMEOUT_MSEC := 75000
-const STATES := {"joining": "Connecting", "loading": "Loading", "ready": "Loaded", "failed": "Connection failed"}
+const RESULTS_MSEC := 12000
+const STATES := {"joining": "Connecting", "loading": "Loading", "ready": "Loaded", "failed": "Connection failed", "left": "Disconnected"}
 
 var lobby: SteamLobby
 var arena: ArenaSession
@@ -27,6 +30,12 @@ var _overlay: CanvasLayer
 var _list: ItemList
 var _summary: Label
 var _shown_rows: Array[String] = []
+var _peer_accounts: Dictionary = {}
+var _departed: Dictionary = {}
+var _ending := false
+var _return_at := 0
+var _ignored_token := ""
+var _waiting_owner := ""
 
 
 func _ready() -> void:
@@ -34,7 +43,12 @@ func _ready() -> void:
 	Net.session_started.connect(_on_session_started)
 	Net.session_ended.connect(_on_session_ended)
 	Net.connection_failed.connect(_on_connection_failed)
+	Net.peer_ready.connect(_on_peer_ready)
+	Net.peer_left.connect(_on_peer_left)
 	UIManager.local_player_changed.connect(_on_local_player_changed)
+	rounds.results_started.connect(_on_results_started)
+	rounds.return_requested.connect(_return_group)
+	rounds.leave_requested.connect(func() -> void: _leave_match("Left Arena."))
 
 
 func start() -> void:
@@ -66,15 +80,15 @@ func start() -> void:
 	if not _begin(id, payload, true):
 		return
 	await get_tree().process_frame
-	if _id != id:
+	if _id != id or _token != payload.token:
 		return
 	if not Net.tinos_pvp_host_steam(id, GameConfig.player_name):
 		if _id != 0:
 			_abort("Steam could not start hosting Arena.")
 		return
-	if _id == 0:
+	if _id != id or _token != payload.token:
 		return
-	if not Steam.setLobbyJoinable(id, false) or not Steam.setLobbyData(id, SteamLobby.MATCH_KEY, JSON.stringify(payload)):
+	if not Steam.setLobbyJoinable(id, true) or not Steam.setLobbyData(id, SteamLobby.MATCH_KEY, JSON.stringify(payload)):
 		_abort("Steam could not announce the Arena match to the lobby.")
 
 
@@ -87,28 +101,45 @@ func _process(delta: float) -> void:
 		_check_for_launch()
 	elif not _complete:
 		_poll_launch()
+	else:
+		_poll_playing()
 
 
 func _check_for_launch() -> void:
 	var id := lobby.lobby_id
 	if id == 0 or lobby.locked or Net.mode != Net.Mode.OFFLINE or not Net.steam_available():
 		return
-	var raw := String(Steam.getLobbyData(id, SteamLobby.MATCH_KEY))
-	if raw.is_empty():
+	var owner := str(Steam.getLobbyOwner(id))
+	if lobby.waiting_for_round and not _waiting_owner.is_empty() and owner != _waiting_owner:
+		_leave_match("The Arena host left. The match has ended.")
 		return
-	var payload := decode_launch(raw, str(Steam.getLobbyOwner(id)), str(Steam.getSteamID()))
+	var raw := String(Steam.getLobbyData(id, SteamLobby.MATCH_KEY))
+	var ended := String(Steam.getLobbyData(id, SteamLobby.RETURN_KEY))
+	var payload := decode_launch(raw, owner, "")
+	if raw.is_empty() or (not payload.is_empty() and payload.token == ended):
+		if lobby.waiting_for_round:
+			_waiting_owner = ""
+			lobby.reopen("Back in the lobby. Ready up for another round.")
+		return
 	if payload.is_empty():
-		lobby.leave()
-		_report("This Arena launch did not include this player or used incompatible settings.")
+		_leave_match("The host announced an invalid Arena match. Rejoin the lobby to try again.")
+		return
+	var me := str(Steam.getSteamID())
+	var players: Array = payload.players
+	var included := players.any(func(player: Dictionary) -> bool: return player.id == me)
+	if payload.token == _ignored_token or not included:
+		if not lobby.waiting_for_round:
+			_waiting_owner = owner
+			lobby.reopen("Arena is in progress. You can play in the next round.", true)
 		return
 	if not _begin(id, payload, false):
 		return
-	_join.call_deferred(id)
+	_join.call_deferred(id, payload.token)
 
 
-func _join(id: int) -> void:
+func _join(id: int, token: String) -> void:
 	await get_tree().process_frame
-	if _id == id and not Net.tinos_pvp_join_steam(id, GameConfig.player_name) and _id != 0:
+	if _id == id and _token == token and not Net.tinos_pvp_join_steam(id, GameConfig.player_name) and _token == token:
 		_abort("Steam could not connect to the Arena host.")
 
 
@@ -124,6 +155,7 @@ func _begin(id: int, payload: Dictionary, host: bool) -> bool:
 	_roster.assign(payload.players)
 	_deadline = Time.get_ticks_msec() + TIMEOUT_MSEC
 	_complete = false
+	_return_at = 0
 	rounds.arm(_token, str(Steam.getSteamID()))
 	lobby.lock_match()
 	_set_state("joining")
@@ -133,14 +165,15 @@ func _begin(id: int, payload: Dictionary, host: bool) -> bool:
 
 func _poll_launch() -> void:
 	if not Net.steam_available():
-		_abort("Steam disconnected while Arena was loading.")
+		_leave_match("Steam disconnected while Arena was loading.")
 		return
-	var present: Dictionary = {}
-	for index in range(clampi(Steam.getNumLobbyMembers(_id), 0, SteamLobby.CAPACITY)):
-		present[str(Steam.getLobbyMemberByIndex(_id, index))] = true
+	var present := _present_players()
 	var me := str(Steam.getSteamID())
 	if not present.has(me) or str(Steam.getLobbyOwner(_id)) != String(_roster[0].id):
-		_abort("The Arena lobby or its host is no longer available.")
+		_leave_match("The Arena lobby or its host is no longer available.")
+		return
+	if not _host and String(Steam.getLobbyData(_id, SteamLobby.RETURN_KEY)) == _token:
+		_back_to_lobby("The host cancelled the Arena start.", false)
 		return
 	var timed_out := Time.get_ticks_msec() >= _deadline
 	var waiting := 0
@@ -149,10 +182,12 @@ func _poll_launch() -> void:
 	for player: Dictionary in _roster:
 		var state := _player_state(player.id, me, present)
 		var label := String(STATES.get(state, "Waiting"))
-		if state == "ready":
+		if state == "ready" and (not _host or player.id == me or player.id in _peer_accounts.values()):
 			loaded.append(player.id)
-		elif state != "failed":
+		elif state != "failed" and state != "left":
 			waiting += 1
+			if state == "ready":
+				label = "Confirming connection"
 			if timed_out:
 				label = "Timed out"
 		rows.append("%s   |   %s" % [player.name, label])
@@ -172,7 +207,7 @@ func _poll_launch() -> void:
 	if release.begins_with(_token + ":"):
 		var allowed := release.trim_prefix(_token + ":").split(",", false)
 		if not allowed.has(me) or _local_state != "ready":
-			_abort("You did not finish loading before the host started Arena.")
+			_wait_for_next("You did not finish loading in time. You can play in the next round.")
 			return
 		_finish(allowed)
 	elif Time.get_ticks_msec() >= _deadline + 10000:
@@ -180,8 +215,8 @@ func _poll_launch() -> void:
 
 
 func _player_state(id: String, me: String, present: Dictionary) -> String:
-	if not present.has(id):
-		return "failed"
+	if not present.has(id) or _departed.has(id):
+		return "left"
 	if id == me:
 		return _local_state
 	var raw := String(Steam.getLobbyMemberData(_id, int(id), STATE_KEY))
@@ -190,7 +225,7 @@ func _player_state(id: String, me: String, present: Dictionary) -> String:
 
 func _set_state(state: String) -> void:
 	_local_state = state
-	if Net.steam_available():
+	if _id != 0 and Net.steam_available():
 		Steam.setLobbyMemberData(_id, STATE_KEY, _token + ":" + state)
 
 
@@ -207,23 +242,37 @@ func _on_local_player_changed(player: Node) -> void:
 
 
 func _on_connection_failed(reason: String) -> void:
-	if _id != 0 and Net.mode == Net.Mode.OFFLINE:
+	if not _ending and _id != 0 and Net.mode == Net.Mode.OFFLINE:
 		_abort(reason if not reason.is_empty() else "The Arena connection was cancelled.")
 
 
 func _on_session_ended(reason: String) -> void:
-	if _id != 0:
-		var was_loading := not _complete
-		_reset()
-		if was_loading:
-			_report(reason)
+	if _ending or _id == 0:
+		return
+	if _host or reason.begins_with("Left"):
+		_leave_match(reason)
+	elif not _owner_is_present():
+		_leave_match("The Arena host left. The match has ended.")
+	elif _return_announced():
+		_back_to_lobby("Back in the lobby.", false)
+	elif _return_at != 0 and reason.begins_with("The host closed"):
+		_back_to_lobby("Returning to the lobby...", true)
+	else:
+		_wait_for_next(reason + " You can play in the next round.")
 
 
 func _finish(loaded: PackedStringArray) -> void:
 	_complete = true
 	if _host:
+		arena.close_admission()
+		var active_peers := {}
+		for peer: int in _peer_accounts:
+			if _peer_accounts[peer] in loaded:
+				active_peers[peer] = _peer_accounts[peer]
+			else:
+				Net.kick(peer)
 		var participants: Array[Dictionary] = _roster.filter(func(player: Dictionary) -> bool: return player.id in loaded)
-		rounds.start(arena.rules, participants)
+		rounds.start(arena.rules, participants, active_peers)
 	arena.loading_match = false
 	_close_overlay()
 	if loaded.size() < _roster.size():
@@ -231,27 +280,136 @@ func _finish(loaded: PackedStringArray) -> void:
 
 
 func _abort(reason: String) -> void:
+	if _host and _owner_is_present():
+		_return_group(reason)
+	elif not _host and _owner_is_present():
+		_wait_for_next(reason + " You can play in the next round.")
+	else:
+		_leave_match(reason)
+
+
+func retains_steam_lobby(id: int) -> bool:
+	return id != 0 and id == _id and id == lobby.lobby_id
+
+
+func _on_peer_ready(peer: int) -> void:
+	if not _host or _id == 0 or peer == NetUtil.SERVER_ID:
+		return
+	var account := String(Net._steam_account_of(peer))
+	if account.begins_with("steam:"):
+		_peer_accounts[peer] = account.trim_prefix("steam:")
+
+
+func _on_peer_left(peer: int) -> void:
+	if not _host or _id == 0 or _ending or not _peer_accounts.has(peer):
+		return
+	_departed[_peer_accounts[peer]] = true
+	_peer_accounts.erase(peer)
+	if _complete:
+		rounds.remove_peer(peer)
+
+
+func _on_results_started() -> void:
+	if _id != 0:
+		_return_at = Time.get_ticks_msec() + RESULTS_MSEC
+
+
+func _present_players() -> Dictionary:
+	var present := {}
+	for index in range(clampi(Steam.getNumLobbyMembers(_id), 0, SteamLobby.CAPACITY)):
+		present[str(Steam.getLobbyMemberByIndex(_id, index))] = true
+	return present
+
+
+func _owner_is_present() -> bool:
+	if _id == 0 or _roster.is_empty() or not Net.steam_available():
+		return false
+	var owner := str(Steam.getLobbyOwner(_id))
+	return owner == String(_roster[0].id) and _present_players().has(str(Steam.getSteamID()))
+
+
+func _return_announced() -> bool:
+	return String(Steam.getLobbyData(_id, SteamLobby.RETURN_KEY)) == _token
+
+
+func _poll_playing() -> void:
+	if not _owner_is_present():
+		_leave_match("The Arena host or Steam lobby is no longer available.")
+		return
+	if not _host and _return_announced():
+		_back_to_lobby("Back in the lobby.", false)
+		return
+	if _host:
+		var present := _present_players()
+		for peer: int in _peer_accounts.keys():
+			if not present.has(_peer_accounts[peer]):
+				_on_peer_left(peer)
+				Net.kick(peer)
+	if _return_at > 0:
+		var remaining := _return_at - Time.get_ticks_msec()
+		rounds.update_return_timer(ceili(maxi(0, remaining) / 1000.0))
+		if _host and remaining <= 0:
+			_return_group()
+
+
+func _return_group(message: String = "Back in the lobby. Ready up for another round.") -> void:
+	if not _host or _ending:
+		return
+	if not _owner_is_present():
+		_leave_match("Steam could not reopen the Arena lobby.")
+		return
+	var cleared_ready: bool = Steam.setLobbyData(_id, SteamLobby.READY_EPOCH_KEY, _token)
+	if not cleared_ready or not Steam.setLobbyData(_id, SteamLobby.RETURN_KEY, _token):
+		_leave_match("Steam could not reopen the Arena lobby.")
+		return
+	Steam.deleteLobbyData(_id, GO_KEY)
+	Steam.deleteLobbyData(_id, SteamLobby.MATCH_KEY)
+	_back_to_lobby(message, false)
+
+
+func _wait_for_next(reason: String) -> void:
 	_set_state("failed")
-	var id := _id
-	var native_lobby := Net.steam_lobby_id == id
-	_reset()
-	if Net.is_online() or native_lobby:
+	_back_to_lobby(reason, true)
+
+
+func _back_to_lobby(reason: String, wait: bool) -> void:
+	_ignored_token = _token
+	_waiting_owner = String(_roster[0].id) if wait else ""
+	_close_transport(reason)
+	lobby.reopen(reason, wait)
+	lobby_requested.emit()
+
+
+func _leave_match(reason: String) -> void:
+	_close_transport(reason)
+	_waiting_owner = ""
+	_ignored_token = ""
+	lobby.leave()
+	_report(reason)
+	lobby_requested.emit()
+
+
+func _close_transport(reason: String) -> void:
+	_ending = true
+	if Net.is_online() or (_id != 0 and Net.steam_lobby_id == _id):
 		Net.leave(reason)
-	elif Net.steam_available():
-		Steam.leaveLobby(id)
+	_clear_round()
 	arena.finish()
 	UIManager.set_cinematic(false)
-	_report(reason)
+	_ending = false
 
 
-func _reset() -> void:
+func _clear_round() -> void:
 	_id = 0
 	_token = ""
+	_host = false
 	_complete = false
+	_return_at = 0
+	_peer_accounts.clear()
+	_departed.clear()
 	_roster.clear()
 	_shown_rows.clear()
 	rounds.reset()
-	lobby.leave(false)
 	_close_overlay()
 
 
@@ -319,6 +477,6 @@ static func decode_launch(raw: String, owner: String, local_id: String) -> Dicti
 		ids.append(id)
 		roster.append({"id": id, "name": player.name, "kit": kit})
 	var rules := MatchRules.decode(JSON.stringify(data.get("rules")))
-	if ids[0] != owner or not ids.has(local_id) or rules.is_empty():
+	if ids[0] != owner or (not local_id.is_empty() and not ids.has(local_id)) or rules.is_empty():
 		return {}
 	return {"token": token, "owner": owner, "players": roster, "rules": rules}

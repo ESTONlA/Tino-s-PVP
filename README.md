@@ -30,25 +30,35 @@
 
 ![Round timer and points below the HOOD compass](Readme%20images/arena-round-hud.png)
 
+### Free-for-all scoreboard
+
+![Live scoreboard showing points, eliminations, and deaths for four example players](Readme%20images/arena-round-scoreboard.png)
+
+### Respawn countdown
+
+![Arena respawn countdown during HOOD's death screen](Readme%20images/arena-round-respawn.png)
+
 ### Draw
 
 ![Arena results with a draw and shared first place](Readme%20images/arena-round-draw.png)
 
 ### Score-limit win
 
-![Arena results when a player reaches the score limit](Readme%20images/arena-round-winner.png)
+![Arena results after a score-limit win, with actions to return to the lobby or leave](Readme%20images/arena-round-winner.png)
 
 ## Features
 
 - **Steam lobby** for up to eight players, with invites, a player roster, and ready status. Friends need the same mod build enabled.
 - **Loadouts** let each player save up to ten kits. Pick a rifle or shotgun, a pistol, knife, or police baton, and an optional supply of ten grenades. The lobby shows everyone's equipped kit before the match.
 - **Start Match** takes the Steam lobby into Brookhatten. The loading screen shows each player's progress, and the host's settings carry into the session.
-- **Online rounds** start with a short countdown after loading. The HUD shows the time and your score. The host ends the round at the time or score limit, then everyone sees the standings, including draws.
+- **Free for all** starts with a shared countdown. Hold **F7** for everyone's points, eliminations, and deaths. The host ends the round at the time or score limit and shows the final standings, including draws.
 - **Arena** uses the original Brookhatten map. Choose **Explore Solo** to roam or drive in a temporary session with household saves disabled.
-- **Match setup** lets the host set the round timer (1 to 60 minutes) and score limit (1 to 100 points). Guests see the host's settings.
+- **Match setup** lets the host set the round timer (1 to 60 minutes), score limit (1 to 100 points), and respawn delay (1 to 30 seconds). Guests see the host's settings.
+- **Spawns and respawns** are spread across Brookhatten. The host skips obstructed locations and favors distance from other players. The eliminated player sees a countdown and respawns with a fresh copy of the kit they brought into the match.
+- **Rematches** return the group to the same Steam lobby after the results. The host's rules carry over, ready status clears, and each new round loads a fresh city. Players arriving during a round can wait in the lobby for the next one.
 - **Campaign** opens HOOD's standard solo, host, and join options. HOOD's usual gameplay-mod matching applies to campaign co-op.
 
-Firearm, melee, and grenade eliminations earn points. In online Arena, firearms have unlimited reserve ammo and reload normally. Weapons start in hotbar slots one and two. Grenades come in two stacks of five in slots three and four. Each throw consumes one grenade. Respawning restores the equipped kit and its starting supply.
+Firearm, melee, grenade, and direct run-over eliminations earn one point for the attacker. Environmental deaths, self-eliminations, and deaths without a confirmed attacker count only toward the victim's deaths. In online Arena, firearms have unlimited reserve ammo and reload normally. Weapons start in hotbar slots one and two. Grenades come in two stacks of five in slots three and four. Each throw consumes one grenade.
 
 ## Installation
 
@@ -76,8 +86,9 @@ main.gd                   Mod entry point and menu navigation
 arena/
   arena_session.gd        Temporary sessions and city population setup
   arena_match.gd          Steam match handoff and per-player loading state
-  round_controller.gd     Host clock, score sync, and round presentation
-  round_state.gd          Countdown, score limit, and standings rules
+  round_controller.gd     Host clock, score sync, and timed respawns
+  round_state.gd          Free-for-all scoring and round transitions
+  spawn_points.gd         Brookhatten locations and spawn clearance checks
 lobby/
   match_rules.gd          Match defaults, limits, and validation
   steam_lobby.gd          Invites, membership, ready status, and rule sync
@@ -95,7 +106,7 @@ ui/
   lobby_chrome.gdshader   Grid backdrop and panel borders
   arena_loading.tscn      Match loading screen and player status list
   round_hud.tscn          Countdown and remaining time
-  round_results.tscn      Final standings and leave action
+  round_results.tscn      Live scoreboard, final standings, and lobby return
   round_standing.tscn     Reusable standings row
 ```
 
@@ -108,7 +119,7 @@ Bug reports and pull requests are welcome. Read the [contribution guide](CONTRIB
 [stars-badge]: https://img.shields.io/github/stars/ESTONlA/Tino-s-PVP?style=flat-square&label=stars
 [contributors-badge]: https://img.shields.io/github/contributors/ESTONlA/Tino-s-PVP?style=flat-square&label=contributors
 [downloads-badge]: https://img.shields.io/github/downloads/ESTONlA/Tino-s-PVP/total.svg?style=flat-square&label=release%20downloads
-[lines-badge]: https://img.shields.io/badge/GDScript%20LOC-1365-5865f2?style=flat-square
+[lines-badge]: https://img.shields.io/badge/GDScript%20LOC-1721-5865f2?style=flat-square
 [license-badge]: https://img.shields.io/badge/license-custom-555?style=flat-square
 [stars]: https://github.com/ESTONlA/Tino-s-PVP/stargazers
 [contributors]: https://github.com/ESTONlA/Tino-s-PVP/graphs/contributors
