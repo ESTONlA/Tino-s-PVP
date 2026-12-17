@@ -66,6 +66,13 @@ theme_override_font_sizes/font_size = 13
 text = "0 / 25 PTS"
 horizontal_alignment = 1
 
+[node name="ScoreboardHint" type="Label" parent="Screen/Clock/Plate/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "HOLD F7 FOR SCOREBOARD"
+horizontal_alignment = 1
+
 [node name="Countdown" type="CenterContainer" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -99,4 +106,38 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 70
 text = "3"
+horizontal_alignment = 1
+
+[node name="Respawn" type="CenterContainer" parent="Screen"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="Screen/Respawn"]
+layout_mode = 2
+custom_minimum_size = Vector2(236, 0)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Plate")
+
+[node name="Content" type="VBoxContainer" parent="Screen/Respawn/Plate"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="Screen/Respawn/Plate/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "RESPAWN IN"
+horizontal_alignment = 1
+
+[node name="RespawnTime" type="Label" parent="Screen/Respawn/Plate/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "5"
 horizontal_alignment = 1

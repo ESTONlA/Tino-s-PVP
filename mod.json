@@ -2,7 +2,7 @@
   "id": "tinos_pvp",
   "name": "Tino's PVP",
   "author": "RealEstonia",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "game_version": "0.14.38",
   "mod_api": 1,
   "kind": "gameplay",
@@ -79,7 +79,7 @@
       "script": "res://scripts/autoload/net_manager.gd",
       "desc": "Reuse HOOD hosting with the existing Steam lobby",
       "find": "\tsteam_lobby_id = lobby_id\n\tSteam.setLobbyJoinable(lobby_id, true)\n\tvar advert := lobby_advert()",
-      "replace": "\t_bind_steam_host_lobby(lobby_id)\n\n\nfunc _bind_steam_host_lobby(lobby_id: int) -> void:\n\tsteam_lobby_id = lobby_id\n\tSteam.setLobbyJoinable(lobby_id, not Engine.has_meta(&\"tinos_pvp_arena\"))\n\tvar advert := lobby_advert()"
+      "replace": "\t_bind_steam_host_lobby(lobby_id)\n\n\nfunc _bind_steam_host_lobby(lobby_id: int) -> void:\n\tsteam_lobby_id = lobby_id\n\tSteam.setLobbyJoinable(lobby_id, true)\n\tvar advert := lobby_advert()"
     },
     {
       "script": "res://scripts/autoload/net_manager.gd",
@@ -102,7 +102,7 @@
       "script": "res://scripts/autoload/net_manager.gd",
       "desc": "Admit only the Steam players who were in the lobby at launch",
       "func": "_accept_client",
-      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and not Engine.get_meta(&\"tinos_pvp_arena\").allows_peer(account):\n\tkick(id)\n\treturn"
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and not Engine.get_meta(&\"tinos_pvp_arena\").allows_peer(_steam_account_of(id)):\n\tkick(id)\n\treturn"
     },
     {
       "script": "res://scripts/boot.gd",
@@ -142,9 +142,9 @@
     },
     {
       "script": "res://scripts/player/player.gd",
-      "desc": "Award a point only after an authoritative elimination",
+      "desc": "Pass the server-verified damage source into Arena death accounting",
       "find": "\t\t\t_begin_death(hit_from, knockback, shot_dir, source)\n\telse:",
-      "replace": "\t\t\t_begin_death(hit_from, knockback, shot_dir, source)\n\t\t\tif _dead and arena_attacker > 0 and (Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\", null).is_armed()):\n\t\t\t\tEngine.get_meta(&\"tinos_pvp_round\", null).award_elimination(arena_attacker, peer_id)\n\telse:"
+      "replace": "\t\t\t_begin_death(hit_from, knockback, shot_dir, source, arena_attacker)\n\telse:"
     },
     {
       "script": "res://scripts/gameplay/projectile.gd",
@@ -191,8 +191,8 @@
     {
       "script": "res://scripts/player/player.gd",
       "func": "_respawn_at_apartment",
-      "desc": "Replenish the selected loadout on normal Arena respawns",
-      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\"):\n\tEngine.get_meta(&\"tinos_pvp_arena\").equip_player(self)"
+      "desc": "Keep the default apartment respawn out of online Arena",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").is_armed():\n\treturn"
     },
     {
       "script": "res://scripts/player/player.gd",
@@ -247,6 +247,60 @@
       "desc": "Award Arena grenade eliminations to the thrower",
       "find": "player.apply_hit(dealt, at, knockback * maxf(fall, 0.45), away, &\"player\")",
       "replace": "player.apply_hit(dealt, at, knockback * maxf(fall, 0.45), away, &\"player\", peer)"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "func": "_leave_steam_lobby",
+      "desc": "Keep the Arena Steam lobby while the gameplay transport shuts down",
+      "prepend": "if steam_lobby_id != 0 and Engine.has_meta(&\"tinos_pvp\") and Engine.get_meta(&\"tinos_pvp\").keeps_steam_lobby(steam_lobby_id):\n\tsteam_lobby_id = 0\n\treturn"
+    },
+    {
+      "script": "res://scripts/world/world_runtime.gd",
+      "func": "spawn_pose_for_peer",
+      "desc": "Spawn Arena players at distributed, unobstructed Brookhatten locations",
+      "prepend": "if Engine.has_meta(&\"tinos_pvp_arena\") and Engine.get_meta(&\"tinos_pvp_arena\").has_match_kits():\n\treturn Engine.get_meta(&\"tinos_pvp_arena\").spawn_pose(self, peer)"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Carry an optional verified attacker through the player death path",
+      "find": "source: StringName = &\"\") -> void:\n\tif not NetUtil.is_server(self) or _dead:\n\t\treturn\n\t# Out of the car",
+      "replace": "source: StringName = &\"\", arena_attacker: int = 0) -> void:\n\tif not NetUtil.is_server(self) or _dead:\n\t\treturn\n\tif Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").blocks_play():\n\t\treturn\n\t# Out of the car"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "desc": "Record every confirmed Arena death at the server's death event",
+      "find": "_rpc_death.rpc(impulse, hit_from, payload, _arrest_pending, _bust_pending, limbs)",
+      "replace": "_rpc_death.rpc(impulse, hit_from, payload, _arrest_pending, _bust_pending, limbs)\n\tif Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").is_armed():\n\t\tEngine.get_meta(&\"tinos_pvp_round\").record_death(self, arena_attacker)"
+    },
+    {
+      "script": "res://scripts/player/player.gd",
+      "func": "_finish_ragdoll",
+      "desc": "Let the Arena host control the dead player's respawn timer",
+      "prepend": "if _dead and NetUtil.is_server(self) and Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").is_armed():\n\tif character != null and character.has_method(&\"freeze_ragdoll\"):\n\t\tcharacter.freeze_ragdoll()\n\t_ragdoll_left = 3600.0\n\treturn"
+    },
+    {
+      "script": "res://scripts/vehicles/vehicle.gd",
+      "desc": "Apply direct Arena run-over damage and credit the verified driver",
+      "find": "var player := body as Player\n\t\t# A car still on the body",
+      "replace": "var player := body as Player\n\t\tif net_driver > 0 and net_driver != player.peer_id and Engine.has_meta(&\"tinos_pvp_round\") and Engine.get_meta(&\"tinos_pvp_round\").is_armed():\n\t\t\tvar damage := run_over_damage(player.max_health, speed)\n\t\t\tif damage > 0.0:\n\t\t\t\tplayer.apply_hit(damage, from, impulse.length(), impulse.normalized(), &\"vehicle\", net_driver)\n\t\t# A car still on the body"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Use an independent Steam game socket so closing the round preserves lobby membership",
+      "find": "var err := peer.host_with_lobby(lobby_id)\n\tif err != OK:",
+      "replace": "var arena_socket := Engine.has_meta(&\"tinos_pvp_arena\")\n\tvar err := peer.create_host(0) if arena_socket else peer.host_with_lobby(lobby_id)\n\tif err != OK and not arena_socket:"
+    },
+    {
+      "script": "res://scripts/autoload/net_manager.gd",
+      "desc": "Connect Arena guests to the separate gameplay socket",
+      "find": "var err := peer.connect_to_lobby(lobby_id)\n\tif err != OK:",
+      "replace": "var arena_socket := Engine.has_meta(&\"tinos_pvp_arena\")\n\tvar err := peer.create_client(owner, 0) if arena_socket else peer.connect_to_lobby(lobby_id)\n\tif err != OK and not arena_socket:"
+    },
+    {
+      "script": "res://scripts/world/world_runtime.gd",
+      "desc": "Wait for a clear initial Arena spawn rather than placing a player inside a blocker",
+      "find": "var spot := spawn_pose_for_peer(peer)\n\tvar pos: Vector3 = spot[\"pos\"]",
+      "replace": "var spot := spawn_pose_for_peer(peer)\n\tif spot.is_empty():\n\t\tawait get_tree().create_timer(0.35).timeout\n\t\tif is_inside_tree() and current == self and Net.is_online() and Net.peers.has(peer):\n\t\t\t_spawn_peer(peer)\n\t\treturn\n\tvar pos: Vector3 = spot[\"pos\"]"
     }
   ]
 }

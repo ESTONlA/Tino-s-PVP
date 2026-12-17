@@ -6,11 +6,13 @@ const MatchRules = preload("res://mods/tinos_pvp/lobby/match_rules.gd")
 const Catalog = preload("res://mods/tinos_pvp/loadouts/catalog.gd")
 const LoadoutLibrary = preload("res://mods/tinos_pvp/loadouts/library.gd")
 const LOBBY_KEY := "tinos_pvp"
-const PROTOCOL := "4"
+const PROTOCOL := "5"
 const RULES_KEY := "tinos_pvp_rules"
 const READY_KEY := "tinos_pvp_ready"
 const MEMBER_KEY := "tinos_pvp_member"
 const MATCH_KEY := "tinos_pvp_match"
+const RETURN_KEY := "tinos_pvp_return"
+const READY_EPOCH_KEY := "tinos_pvp_ready_epoch"
 const LOADOUT_KEY := "tinos_pvp_kit"
 const CAPACITY := 8
 
@@ -21,6 +23,7 @@ var rules := MatchRules.DEFAULTS.duplicate()
 var status := ""
 var creating := false
 var locked := false
+var waiting_for_round := false
 var loadouts := LoadoutLibrary.new()
 var _draft := MatchRules.DEFAULTS.duplicate()
 var _waiting_for_steam := false
@@ -68,11 +71,21 @@ func can_open_campaign() -> bool:
 
 
 func can_start_match() -> bool:
-	return not locked and Net.mode == Net.Mode.OFFLINE and is_host()
+	return not locked and not waiting_for_round and Net.mode == Net.Mode.OFFLINE and is_host()
 
 
 func lock_match() -> void:
 	locked = true
+	waiting_for_round = false
+	changed.emit()
+
+
+func reopen(message: String, wait: bool = false) -> void:
+	locked = false
+	waiting_for_round = wait
+	status = message
+	_clear_ready()
+	_refresh()
 	changed.emit()
 
 
@@ -110,15 +123,9 @@ func accept_join(id: int) -> bool:
 		status = "This lobby uses a different version of Tino's PVP."
 		changed.emit()
 		return true
-	if not String(Steam.getLobbyData(id, MATCH_KEY)).is_empty():
-		Steam.leaveLobby(id)
-		status = "That Arena match has already started."
-		changed.emit()
-		return true
 	leave()
 	lobby_id = id
 	status = "Joined the Steam lobby."
-	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0")
 	Steam.setLobbyMemberData(lobby_id, MEMBER_KEY, PROTOCOL)
 	_publish_loadout()
 	_refresh()
@@ -135,6 +142,7 @@ func leave(leave_steam: bool = true) -> void:
 	members.clear()
 	creating = false
 	locked = false
+	waiting_for_round = false
 	status = ""
 	rules = _draft.duplicate()
 	changed.emit()
@@ -151,13 +159,14 @@ func invite() -> void:
 
 
 func toggle_ready() -> void:
-	if locked or lobby_id == 0 or not Net.steam_available():
+	if locked or waiting_for_round or lobby_id == 0 or not Net.steam_available():
 		return
 	var local_id: int = Steam.getSteamID()
 	if Catalog.decode(Steam.getLobbyMemberData(lobby_id, local_id, LOADOUT_KEY)).is_empty():
 		return
-	var ready := String(Steam.getLobbyMemberData(lobby_id, local_id, READY_KEY)) == "1"
-	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0" if ready else "1")
+	var ready_key := _ready_value()
+	var ready := String(Steam.getLobbyMemberData(lobby_id, local_id, READY_KEY)) == ready_key
+	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0" if ready else ready_key)
 	_refresh()
 
 
@@ -172,8 +181,17 @@ func loadout_changed(previous: Dictionary) -> void:
 func _publish_loadout() -> void:
 	if lobby_id == 0 or locked or not Net.steam_available():
 		return
-	Steam.setLobbyMemberData(lobby_id, READY_KEY, "0")
+	_clear_ready()
 	Steam.setLobbyMemberData(lobby_id, LOADOUT_KEY, JSON.stringify(loadouts.kit_at(loadouts.selected)))
+
+
+func _clear_ready() -> void:
+	if lobby_id != 0 and Net.steam_available():
+		Steam.setLobbyMemberData(lobby_id, READY_KEY, "0")
+
+
+func _ready_value() -> String:
+	return "ready:" + String(Steam.getLobbyData(lobby_id, READY_EPOCH_KEY))
 
 
 func set_rule(key: String, value: int) -> void:
@@ -229,6 +247,7 @@ func _refresh() -> void:
 	var local_id: int = Steam.getSteamID()
 	var host: int = Steam.getLobbyOwner(lobby_id)
 	var players: Array[Dictionary] = []
+	var ready_value := _ready_value()
 	var still_inside := false
 	for index in range(clampi(Steam.getNumLobbyMembers(lobby_id), 0, CAPACITY)):
 		var id: int = Steam.getLobbyMemberByIndex(lobby_id, index)
@@ -241,7 +260,7 @@ func _refresh() -> void:
 			"id": id,
 			"name": display if not display.is_empty() else "Steam player",
 			"local": id == local_id,
-			"ready": not kit.is_empty() and String(Steam.getLobbyMemberData(lobby_id, id, READY_KEY)) == "1",
+			"ready": not waiting_for_round and not kit.is_empty() and String(Steam.getLobbyMemberData(lobby_id, id, READY_KEY)) == ready_value,
 			"kit": kit,
 		})
 	_missing_from_lobby = 0 if still_inside else _missing_from_lobby + 1

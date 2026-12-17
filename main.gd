@@ -24,12 +24,14 @@ func _mod_init(api, _manifest: Dictionary) -> void:
 	_arena = ArenaSession.new()
 	add_child(_arena)
 	var rounds := RoundController.new()
+	rounds.arena = _arena
 	add_child(rounds)
 	_match = ArenaMatch.new()
 	_match.arena = _arena
 	_match.lobby = _lobby
 	_match.rounds = rounds
 	add_child(_match)
+	_match.lobby_requested.connect(_open_lobby_on_title)
 	Net.session_started.connect(_on_game_started)
 	Engine.set_meta(MOD_ID, self)
 	Engine.set_meta(&"tinos_pvp_round", rounds)
@@ -77,9 +79,17 @@ func open_lobby() -> void:
 func accept_steam_lobby(lobby_id: int) -> bool:
 	if not _lobby.accept_join(lobby_id):
 		return false
+	_open_lobby_on_title()
+	return true
+
+
+func keeps_steam_lobby(lobby_id: int) -> bool:
+	return _match.retains_steam_lobby(lobby_id)
+
+
+func _open_lobby_on_title() -> void:
 	_open_on_title = true
 	set_process(true)
-	return true
 
 
 func _open_campaign() -> void:

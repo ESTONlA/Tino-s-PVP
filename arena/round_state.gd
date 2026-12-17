@@ -20,7 +20,7 @@ func start(now: int, rules: Dictionary, participants: Array[Dictionary]) -> void
 	end_reason = ""
 	standings.clear()
 	for player: Dictionary in participants:
-		standings.append({"id": player.id, "name": player.name, "score": 0})
+		standings.append({"id": player.id, "name": player.name, "score": 0, "eliminations": 0, "deaths": 0})
 
 
 func advance(now: int) -> bool:
@@ -33,18 +33,33 @@ func advance(now: int) -> bool:
 	return phase != before
 
 
-func award_point(player_id: String, victim_id: String, now: int) -> bool:
+func record_death(attacker_id: String, victim_id: String, now: int) -> bool:
 	advance(now)
-	if phase != Phase.LIVE or player_id.is_empty() or player_id == victim_id:
+	if phase != Phase.LIVE:
 		return false
-	var scorer := _entry(player_id)
-	if scorer.is_empty() or _entry(victim_id).is_empty():
+	var victim := _entry(victim_id)
+	if victim.is_empty():
 		return false
+	victim.deaths += 1
+	var scorer := _entry(attacker_id)
+	if scorer.is_empty() or attacker_id == victim_id:
+		return true
 	scorer.score += 1
+	scorer.eliminations += 1
 	standings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a.score > b.score if a.score != b.score else a.id < b.id)
 	if scorer.score >= score_limit:
 		_finish("score")
+	return true
+
+
+func remove_player(id: String) -> bool:
+	if phase == Phase.RESULTS:
+		return false
+	var row := _entry(id)
+	if row.is_empty():
+		return false
+	standings.erase(row)
 	return true
 
 

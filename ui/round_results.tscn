@@ -68,6 +68,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Caption" type="Label" parent="Screen/Center/Card/Inset/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.67, 0.67, 0.67, 1)
 theme_override_font_sizes/font_size = 15
@@ -95,6 +96,7 @@ mouse_filter = 2
 color = Color(0.34, 0.34, 0.34, 1)
 
 [node name="TableTitle" type="Label" parent="Screen/Center/Card/Inset/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "FINAL STANDINGS"
@@ -130,6 +132,22 @@ theme_override_font_sizes/font_size = 12
 text = "POINTS"
 horizontal_alignment = 2
 
+[node name="Eliminations" type="Label" parent="Screen/Center/Card/Inset/Content/TableLabels/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 0)
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "ELIMS"
+horizontal_alignment = 2
+
+[node name="Deaths" type="Label" parent="Screen/Center/Card/Inset/Content/TableLabels/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "DEATHS"
+horizontal_alignment = 2
+
 [node name="StandingScroll" type="ScrollContainer" parent="Screen/Center/Card/Inset/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 190)
@@ -142,16 +160,26 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Heading" type="HBoxContainer" parent="Screen/Center/Card/Inset/Content"]
+[node name="Actions" type="HBoxContainer" parent="Screen/Center/Card/Inset/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="ActionSpacer" type="Control" parent="Screen/Center/Card/Inset/Content/Heading"]
+[node name="ReturnStatus" type="Label" parent="Screen/Center/Card/Inset/Content/Actions"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "RETURNING TO LOBBY"
+text_overrun_behavior = 3
 
-[node name="LeaveButton" type="Button" parent="Screen/Center/Card/Inset/Content/Heading"]
+[node name="ReturnButton" type="Button" parent="Screen/Center/Card/Inset/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 38)
+text = "RETURN NOW"
+
+[node name="LeaveButton" type="Button" parent="Screen/Center/Card/Inset/Content/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 38)

@@ -122,7 +122,7 @@ func _refresh() -> void:
 	%StartButton.visible = online and lobby.is_host() and not lobby.locked
 	%StartButton.disabled = not lobby.can_start_match()
 	%LobbyActions.visible = (online or lobby.creating) and not lobby.locked
-	%ReadyButton.visible = online
+	%ReadyButton.visible = online and not lobby.waiting_for_round
 	%LeaveButton.text = "LEAVE LOBBY" if online else "CANCEL"
 	%CampaignButton.disabled = not lobby.can_open_campaign()
 	%LoadoutsButton.disabled = lobby.locked
